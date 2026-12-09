@@ -1654,7 +1654,7 @@ Extract these fields exactly:
 - CaseReference: string or null — court case number if present
 - Accused: string — full name(s), comma-separated if multiple
 - Court: one of exactly: "Supreme", "County", "Magistrates", "Coroners", "Court of Appeal", "Federal", or null
-- Charges: string — precise legal wording if from judgement, plain language if from article
+- Charges: string — the charges or offences only: precise legal wording if from judgement, plain language if from article. Do not include pleas, verdicts, outcomes or annotations (e.g. never add "(pleaded guilty)", "found guilty", "convicted", "withdrawn").
 - Sentence: string or null (e.g. "10 years", "6 years, 2 months")
 - NonParole: string or null (e.g. "7 years")
 - Prosecutors: string or null — prosecution counsel names, comma-separated
