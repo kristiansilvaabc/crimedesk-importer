@@ -1057,7 +1057,7 @@
       <span style="font-family:var(--sans);font-size:15px;font-weight:600;color:var(--text);letter-spacing:0.01em;">CrimeDesk Importer</span>
       <span style="font-family:var(--sans);font-size:11px;font-weight:300;font-style:italic;color:var(--text-3);letter-spacing:0.01em;">powered by Claude</span>
       <!-- VERSION: bump the number and date (D/M/YYYY) whenever a change is merged to main -->
-      <span id="appVersion" style="font-family:var(--mono);font-size:10px;color:var(--text-3);margin-top:3px;">v1.1 · Updated 9/12/2026</span>
+      <span id="appVersion" style="font-family:var(--mono);font-size:10px;color:var(--text-3);margin-top:3px;">v1.2 · Updated 9/12/2026</span>
     </div>
   </div>
   <div class="header-right">
@@ -1699,7 +1699,7 @@ Return null for any field not found in the source. Do not invent information. Us
 
   const body = {
     model: 'claude-sonnet-4-6',
-    max_tokens: 1000,
+    max_tokens: 2000,
     system: SYSTEM,
     messages
   };
@@ -1749,7 +1749,7 @@ async function mergeExtractions(s1, s2, apiKey) {
     headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
     body: JSON.stringify({
       model: 'claude-sonnet-4-6',
-      max_tokens: 1000,
+      max_tokens: 2000,
       system: SYSTEM,
       messages: [{ role: 'user', content: `Source 1 extraction:\n${JSON.stringify(s1)}\n\nSource 2 extraction:\n${JSON.stringify(s2)}\n\nMerge into one best combined record.` }]
     })
