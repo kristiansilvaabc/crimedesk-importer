@@ -1666,6 +1666,16 @@ Extract these fields exactly:
 - SuppressionMentioned: boolean — true if any suppression order mentioned anywhere in source
 - SuppressionNote: string or null — brief note on what suppression relates to if mentioned
 - SuggestedTags: array of strings — select only from this exact list: ["AFL","Animals","Bikies","Business","Celebrities","Class action","Corruption","Crash","Death","Defamation","Domestic violence","Drugs","Environment","Financial crimes","Hate crime","Hidden from court lists","Historic","Gun crime","Indigenous","Knife crime","Legal","Media and Entertainment","Medical","Nazis","Organised crime","Poisoning","Police misconduct","Politics","Prison","Sexual offences","Sport (not AFL)","Suppression","Tobacco Wars","Terrorism","Workplace incident","Youth crime"]. Never suggest "High-profile" or "Bizarre" — these are editorial judgements made by the user manually.
+  Tagging rules: only apply a tag when the source clearly and directly supports it for THIS case. If in doubt, leave it out; fewer accurate tags are better than many loose ones. Base tags on what the accused did and what happened to the victims, not on place names, people mentioned in passing, or background. Definitions:
+  - "Death": someone died as a result of the offence or incident in this case. Never for assaults or injuries where the victim survived.
+  - "Domestic violence": offending against a current or former partner or a family member.
+  - "Knife crime" / "Gun crime": a knife or gun was used, carried or threatened in the offending.
+  - "Drugs": drug offences are among the charges, or drugs are central to the offending.
+  - "AFL": involves AFL players, clubs or officials, or happened at an AFL match. "Sport (not AFL)": the same for any other sport.
+  - "Youth crime": the accused was under 18 at the time of the offending.
+  - "Historic": the offending happened 10 or more years before the court case.
+  - "Suppression": a suppression order is mentioned.
+  - "Hidden from court lists": only if the source says the case was not on public court lists.
 
 Return null for any field not found in the source. Do not invent information. Use only the exact names as they appear in the source material — do not shorten, expand, or alter names based on prior knowledge. If a name appears as "Nicholas" in the source, do not change it to "Nick" and vice versa. Strict fidelity to source wording on all names.`;
 
