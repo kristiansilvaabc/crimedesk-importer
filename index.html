@@ -1688,38 +1688,63 @@ Return null for any field not found in the source. Do not invent information. Us
     userContent.push({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: source.pdfData } });
     userContent.push({ type: 'text', text: 'Extract case fields from this document.' });
   } else if (source.type === 'url') {
-    userContent.push({ type: 'text', text: `Extract case fields from this article URL: ${source.content}\n\nFetch and read the content at this URL then extract the fields.` });
+    userContent.push({ type: 'text', text: `Extract case fields from the article at this URL: ${source.content}\n\nUse the web_fetch tool to open this exact URL and read the article. Use only what that page says; do not search for or use other articles. If the page cannot be fetched, or it shows only a paywall, login page or a short teaser instead of the full article, do not extract anything and reply with only this JSON: {"FetchFailed": true, "FetchReason": "<short reason, e.g. paywall>"}` });
   } else {
     userContent.push({ type: 'text', text: `Extract case fields from this text:\n\n${source.content}` });
   }
 
   messages.push({ role: 'user', content: userContent });
 
-  const tools = source.type === 'url' ? [{ type: 'web_search_20250305', name: 'web_search' }] : undefined;
+  const tools = source.type === 'url' ? [{ type: 'web_fetch_20260318', name: 'web_fetch', max_uses: 2 }] : undefined;
 
   const body = {
-    model: 'claude-sonnet-4-6',
+    model: 'claude-sonnet-5-5',
     max_tokens: 2000,
+    thinking: { type: 'between_tools' },
     system: SYSTEM,
     messages
   };
 
   if (tools) body.tools = tools;
 
-  const response = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-    body: JSON.stringify(body)
-  });
+  // Server tools (web fetch) can pause a long turn; continue it up to 3 times.
+  let data, allContent = [];
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+      body: JSON.stringify(body)
+    });
 
-  if (!response.ok) {
-    const err = await response.json();
-    throw new Error(err.error?.message || `API error ${response.status}`);
+    if (!response.ok) {
+      const err = await response.json();
+      throw new Error(err.error?.message || `API error ${response.status}`);
+    }
+
+    data = await response.json();
+    allContent = allContent.concat(data.content);
+    if (data.stop_reason !== 'pause_turn') break;
+    body.messages = [...messages, { role: 'assistant', content: data.content }];
   }
 
-  const data = await response.json();
+  const PASTE_HINT = 'Copy the article text and use the Paste option instead.';
+  if (source.type === 'url') {
+    const fetches = allContent.filter(b => b.type === 'web_fetch_tool_result');
+    const fetchErr = fetches.map(b => b.content).find(c => c && c.type === 'web_fetch_tool_result_error');
+    const fetchOk = fetches.some(b => b.content && b.content.type === 'web_fetch_result');
+    if (!fetchOk) {
+      const why = fetchErr ? ` (${fetchErr.error_code})` : '';
+      throw new Error(`Couldn't open the article at that URL${why}. ${PASTE_HINT}`);
+    }
+  }
+
+  checkStopReason(data);
   const text = data.content.filter(b => b.type === 'text').map(b => b.text).join('');
-  return parseFirstJson(text);
+  const result = parseFirstJson(text);
+  if (result.FetchFailed) {
+    throw new Error(`Couldn't read the full article${result.FetchReason ? ` (${result.FetchReason})` : ''}. ${PASTE_HINT}`);
+  }
+  return result;
 }
 
 // Pull the first complete JSON object out of Claude's reply, ignoring any
@@ -1748,8 +1773,9 @@ async function mergeExtractions(s1, s2, apiKey) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
     body: JSON.stringify({
-      model: 'claude-sonnet-4-6',
+      model: 'claude-sonnet-5-5',
       max_tokens: 2000,
+      thinking: { type: 'between_tools' },
       system: SYSTEM,
       messages: [{ role: 'user', content: `Source 1 extraction:\n${JSON.stringify(s1)}\n\nSource 2 extraction:\n${JSON.stringify(s2)}\n\nMerge into one best combined record.` }]
     })
@@ -1761,8 +1787,18 @@ async function mergeExtractions(s1, s2, apiKey) {
   }
 
   const data = await response.json();
+  checkStopReason(data);
   const text = data.content.filter(b => b.type === 'text').map(b => b.text).join('');
   return parseFirstJson(text);
+}
+
+function checkStopReason(data) {
+  if (data.stop_reason === 'refusal') {
+    throw new Error('Claude declined to process this source. Try again, or paste a shorter extract of the text.');
+  }
+  if (data.stop_reason === 'max_tokens') {
+    throw new Error('Claude\'s reply was cut off before it finished. Try again.');
+  }
 }
 
 // ─── RENDER EXTRACTION ───────────────────────────────────────────────────────
