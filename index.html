@@ -1707,10 +1707,26 @@ Return null for any field not found in the source. Do not invent information. Us
 
   const data = await response.json();
   const text = data.content.filter(b => b.type === 'text').map(b => b.text).join('');
-  // Extract JSON block even if Claude adds surrounding text
-  const jsonMatch = text.match(/\{[\s\S]*\}/);
-  if (!jsonMatch) throw new Error('No JSON found in response. Try again or check your API key.');
-  return JSON.parse(jsonMatch[0]);
+  return parseFirstJson(text);
+}
+
+// Pull the first complete JSON object out of Claude's reply, ignoring any
+// text or notes before or after it (braces inside strings are skipped).
+function parseFirstJson(text) {
+  const start = text.indexOf('{');
+  if (start === -1) throw new Error('No JSON found in response. Try again or check your API key.');
+  let depth = 0, inStr = false, esc = false;
+  for (let i = start; i < text.length; i++) {
+    const c = text[i];
+    if (inStr) {
+      if (esc) esc = false;
+      else if (c === '\\') esc = true;
+      else if (c === '"') inStr = false;
+    } else if (c === '"') inStr = true;
+    else if (c === '{') depth++;
+    else if (c === '}' && --depth === 0) return JSON.parse(text.slice(start, i + 1));
+  }
+  throw new Error('Incomplete JSON in response (reply may have been cut off). Try again.');
 }
 
 async function mergeExtractions(s1, s2, apiKey) {
@@ -1727,9 +1743,14 @@ async function mergeExtractions(s1, s2, apiKey) {
     })
   });
 
+  if (!response.ok) {
+    const err = await response.json();
+    throw new Error(err.error?.message || `API error ${response.status}`);
+  }
+
   const data = await response.json();
   const text = data.content.filter(b => b.type === 'text').map(b => b.text).join('');
-  return JSON.parse(text.replace(/```json|```/g, '').trim());
+  return parseFirstJson(text);
 }
 
 // ─── RENDER EXTRACTION ───────────────────────────────────────────────────────
