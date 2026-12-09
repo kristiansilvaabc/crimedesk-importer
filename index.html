@@ -1056,6 +1056,8 @@
     <div style="display:flex;flex-direction:column;line-height:1.1;margin-left:2px;">
       <span style="font-family:var(--sans);font-size:15px;font-weight:600;color:var(--text);letter-spacing:0.01em;">CrimeDesk Importer</span>
       <span style="font-family:var(--sans);font-size:11px;font-weight:300;font-style:italic;color:var(--text-3);letter-spacing:0.01em;">powered by Claude</span>
+      <!-- VERSION: bump the number and date (D/M/YYYY) whenever a change is merged to main -->
+      <span id="appVersion" style="font-family:var(--mono);font-size:10px;color:var(--text-3);margin-top:3px;">v1.1 · Updated 9/12/2026</span>
     </div>
   </div>
   <div class="header-right">
@@ -1657,8 +1659,8 @@ Extract these fields exactly:
 - NonParole: string or null (e.g. "7 years")
 - Prosecutors: string or null — prosecution counsel names, comma-separated
 - DefenceLawyers: string or null — defence counsel names only, no roles or annotations, comma-separated. Only include if confirmed as defence side.
-- Judge: string or null — single name
-- IncidentDate: string or null
+- Judge: string or null — the judge, justice or magistrate. One person only. Give their full name exactly as it appears in the source, including the first name if it appears anywhere in the source (e.g. "Jane Smith", not "Smith"). Leave out titles such as Judge, Justice, Magistrate, His/Her Honour.
+- IncidentDate: string or null — the date the crime or incident happened (not the court date or publication date). Format as D/M/YYYY with no leading zeros and a four-digit year (e.g. "13/3/2026", "7/1/2013"). Read numeric dates in the source as Australian day-first. If the source gives a relative date (e.g. "last Tuesday", "on Saturday night") and the article or document date is stated, work out the exact date. If no exact day can be worked out, give the best available information: "Month YYYY" (e.g. "March 2026") or "YYYY" (e.g. "2023"). If there is still no useful date information, return null.
 - Location: string or null — suburb or town level where the crime or incident physically occurred. For financial crimes, fraud, cyber offences, or any case without a specific physical incident location, return null. Do not use the accused's home address, workplace, or law firm location.
 - IncidentDetails: string or null — factual summary of what happened, MAX 60 words
 - Victims: string or null — publicly known victims only
@@ -1666,6 +1668,16 @@ Extract these fields exactly:
 - SuppressionMentioned: boolean — true if any suppression order mentioned anywhere in source
 - SuppressionNote: string or null — brief note on what suppression relates to if mentioned
 - SuggestedTags: array of strings — select only from this exact list: ["AFL","Animals","Bikies","Business","Celebrities","Class action","Corruption","Crash","Death","Defamation","Domestic violence","Drugs","Environment","Financial crimes","Hate crime","Hidden from court lists","Historic","Gun crime","Indigenous","Knife crime","Legal","Media and Entertainment","Medical","Nazis","Organised crime","Poisoning","Police misconduct","Politics","Prison","Sexual offences","Sport (not AFL)","Suppression","Tobacco Wars","Terrorism","Workplace incident","Youth crime"]. Never suggest "High-profile" or "Bizarre" — these are editorial judgements made by the user manually.
+  Tagging rules: only apply a tag when the source clearly and directly supports it for THIS case. If in doubt, leave it out; fewer accurate tags are better than many loose ones. Base tags on what the accused did and what happened to the victims, not on place names, people mentioned in passing, or background. Definitions:
+  - "Death": someone died as a result of the offence or incident in this case. Never for assaults or injuries where the victim survived.
+  - "Domestic violence": offending against a current or former partner or a family member.
+  - "Knife crime" / "Gun crime": a knife or gun was used, carried or threatened in the offending.
+  - "Drugs": drug offences are among the charges, or drugs are central to the offending.
+  - "AFL": involves AFL players, clubs or officials, or happened at an AFL match. "Sport (not AFL)": the same for any other sport.
+  - "Youth crime": the accused was under 18 at the time of the offending.
+  - "Historic": the offending happened 10 or more years before the court case.
+  - "Suppression": a suppression order is mentioned.
+  - "Hidden from court lists": only if the source says the case was not on public court lists.
 
 Return null for any field not found in the source. Do not invent information. Use only the exact names as they appear in the source material — do not shorten, expand, or alter names based on prior knowledge. If a name appears as "Nicholas" in the source, do not change it to "Nick" and vice versa. Strict fidelity to source wording on all names.`;
 
@@ -1707,10 +1719,26 @@ Return null for any field not found in the source. Do not invent information. Us
 
   const data = await response.json();
   const text = data.content.filter(b => b.type === 'text').map(b => b.text).join('');
-  // Extract JSON block even if Claude adds surrounding text
-  const jsonMatch = text.match(/\{[\s\S]*\}/);
-  if (!jsonMatch) throw new Error('No JSON found in response. Try again or check your API key.');
-  return JSON.parse(jsonMatch[0]);
+  return parseFirstJson(text);
+}
+
+// Pull the first complete JSON object out of Claude's reply, ignoring any
+// text or notes before or after it (braces inside strings are skipped).
+function parseFirstJson(text) {
+  const start = text.indexOf('{');
+  if (start === -1) throw new Error('No JSON found in response. Try again or check your API key.');
+  let depth = 0, inStr = false, esc = false;
+  for (let i = start; i < text.length; i++) {
+    const c = text[i];
+    if (inStr) {
+      if (esc) esc = false;
+      else if (c === '\\') esc = true;
+      else if (c === '"') inStr = false;
+    } else if (c === '"') inStr = true;
+    else if (c === '{') depth++;
+    else if (c === '}' && --depth === 0) return JSON.parse(text.slice(start, i + 1));
+  }
+  throw new Error('Incomplete JSON in response (reply may have been cut off). Try again.');
 }
 
 async function mergeExtractions(s1, s2, apiKey) {
@@ -1727,9 +1755,14 @@ async function mergeExtractions(s1, s2, apiKey) {
     })
   });
 
+  if (!response.ok) {
+    const err = await response.json();
+    throw new Error(err.error?.message || `API error ${response.status}`);
+  }
+
   const data = await response.json();
   const text = data.content.filter(b => b.type === 'text').map(b => b.text).join('');
-  return JSON.parse(text.replace(/```json|```/g, '').trim());
+  return parseFirstJson(text);
 }
 
 // ─── RENDER EXTRACTION ───────────────────────────────────────────────────────
@@ -2115,36 +2148,92 @@ function toSentenceCase(str) {
 }
 
 // ─── DATE NORMALISATION ───────────────────────────────────────────────────────
+// Output format matches the CrimeDesk database: D/M/YYYY, no leading zeros,
+// four-digit year (e.g. 13/3/2026). Numeric dates are read as day-first (Australian).
+// Partial dates are kept as "Month YYYY" or "YYYY". Anything unrecognised is left as written.
 function normaliseIncidentDate(val) {
-  if (!val) return val;
-  const str = val.toString().trim();
+  if (val === null || val === undefined) return '';
+  let str = val.toString().trim();
+  if (!str) return '';
+  str = str.replace(/^'+/, '').trim();
 
-  const months = { january:1,february:2,march:3,april:4,may:5,june:6,
-                   july:7,august:8,september:9,october:10,november:11,december:12 };
+  const MONTHS = ['january','february','march','april','may','june','july',
+                  'august','september','october','november','december'];
+  const monthNum = name => {
+    const n = name.toLowerCase().replace(/\.$/, '');
+    if (n.length < 3) return 0;
+    if (n === 'sept') return 9;
+    const i = MONTHS.findIndex(m => m.startsWith(n));
+    return i >= 0 ? i + 1 : 0;
+  };
+  const fullYear = y => {
+    const n = parseInt(y, 10);
+    if (y.length === 4) return n;
+    if (y.length === 2) {
+      // Two-digit years: up to the current year counts as 20xx, otherwise 19xx
+      const cur = new Date().getFullYear() % 100;
+      return n <= cur ? 2000 + n : 1900 + n;
+    }
+    return NaN;
+  };
+  const isValid = (d, m, y) => {
+    if (!(y >= 1800 && y <= 2100) || !(m >= 1 && m <= 12) || !(d >= 1)) return false;
+    return d <= new Date(y, m, 0).getDate();
+  };
+  const asText = s => "'" + s;  // apostrophe stops Sheets converting it to a date serial
+  const fmt = (d, m, y) => isValid(d, m, y) ? asText(`${d}/${m}/${y}`) : null;
 
-  let result = str;
+  // Tidy: drop weekday names, ordinal suffixes and stray commas/"the"/"of"
+  let s = str
+    .replace(/\b(mon|tues?|wed(nes)?|thu(rs?)?|fri|sat(ur)?|sun)(day)?\b\.?,?/gi, ' ')
+    .replace(/\b(\d{1,2})(st|nd|rd|th)\b/gi, '$1')
+    .replace(/\b(the|of)\b/gi, ' ')
+    .replace(/,/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 
-  // Match "Month D, YYYY" e.g. "May 7, 2023" or "October 13, 2024"
-  const m1 = str.match(/^([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})$/);
-  if (m1) {
-    const month = months[m1[1].toLowerCase()];
-    if (month) result = `${parseInt(m1[2])}/${month}/${m1[3]}`;
+  let m;
+  // D/M/YYYY, D-M-YY, D.M.YYYY (day-first)
+  if ((m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2}|\d{4})$/))) {
+    const r = fmt(parseInt(m[1], 10), parseInt(m[2], 10), fullYear(m[3]));
+    if (r) return r;
   }
-
-  // Match "D Month YYYY" e.g. "13 October 2024"
-  const m2 = str.match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/);
-  if (m2) {
-    const month = months[m2[2].toLowerCase()];
-    if (month) result = `${parseInt(m2[1])}/${month}/${m2[3]}`;
+  // YYYY-MM-DD (ISO), optionally with a time after it
+  if ((m = s.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})(?:[T ].*)?$/))) {
+    const r = fmt(parseInt(m[3], 10), parseInt(m[2], 10), parseInt(m[1], 10));
+    if (r) return r;
   }
-
-  // Prefix with apostrophe to force Google Sheets to treat as plain text
-  // This prevents Sheets auto-converting D/M/YYYY to a date serial number
-  if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(result)) {
-    return "'" + result;
+  // D Month YYYY, e.g. "13 March 2026", "13 Mar 26"
+  if ((m = s.match(/^(\d{1,2}) ([A-Za-z]+\.?) (\d{2}|\d{4})$/))) {
+    const mon = monthNum(m[2]);
+    if (mon) { const r = fmt(parseInt(m[1], 10), mon, fullYear(m[3])); if (r) return r; }
   }
+  // Month D YYYY, e.g. "March 13, 2026"
+  if ((m = s.match(/^([A-Za-z]+\.?) (\d{1,2}) (\d{2}|\d{4})$/))) {
+    const mon = monthNum(m[1]);
+    if (mon) { const r = fmt(parseInt(m[2], 10), mon, fullYear(m[3])); if (r) return r; }
+  }
+  // Month YYYY, e.g. "March 2026", "Mar 2026" -> "March 2026"
+  if ((m = s.match(/^([A-Za-z]+\.?) (\d{4})$/))) {
+    const mon = monthNum(m[1]);
+    if (mon) {
+      const name = MONTHS[mon - 1];
+      return asText(`${name.charAt(0).toUpperCase() + name.slice(1)} ${m[2]}`);
+    }
+  }
+  // M/YYYY, e.g. "3/2026" -> "March 2026"
+  if ((m = s.match(/^(\d{1,2})[\/\-.](\d{4})$/))) {
+    const mon = parseInt(m[1], 10);
+    if (mon >= 1 && mon <= 12) {
+      const name = MONTHS[mon - 1];
+      return asText(`${name.charAt(0).toUpperCase() + name.slice(1)} ${m[2]}`);
+    }
+  }
+  // YYYY on its own
+  if (/^\d{4}$/.test(s)) return asText(s);
 
-  return result;
+  // Unrecognised (e.g. "late 2023"): keep as written, as text
+  return asText(str);
 }
 
 // ─── INIT ────────────────────────────────────────────────────────────────────
