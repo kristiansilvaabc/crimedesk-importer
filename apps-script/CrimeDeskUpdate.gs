@@ -119,7 +119,7 @@ function getCase_(caseId) {
 // ─── WRITE ──────────────────────────────────────────────────────────────────
 function apply_(caseId, changes, source) {
   if (!caseId) return { status: 'error', message: 'No CaseID given' };
-  var lock = LockService.getDocumentLock();
+  var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
     var ss = ss_();
