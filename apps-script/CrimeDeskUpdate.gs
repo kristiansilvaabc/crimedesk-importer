@@ -1,8 +1,10 @@
 /**
  * CrimeDesk case updater — Apps Script web app for the Importer's Update screen.
  *
- * Bind this script to the Crimedesk sheet (Extensions > Apps Script), run
- * setup() once, then deploy it as a web app. Setup steps: UPDATE-SETUP.md.
+ * It can run inside the Crimedesk sheet (Extensions > Apps Script) or as its
+ * own project at script.google.com. As its own project, paste the sheet's ID
+ * into SHEET_ID below. Then run setup() once and deploy it as a web app.
+ * Setup steps: UPDATE-SETUP.md.
  *
  * It answers two actions, both by POST, and only when the request carries the
  * secret code that setup() creates (the "k" value in the web app address):
@@ -12,6 +14,11 @@
  * It never deletes anything. A change is skipped if the value in the sheet is
  * no longer what the Update screen showed you (someone edited it meanwhile).
  */
+
+// Only needed when this is its own project (not opened from the sheet's
+// Extensions menu): paste the sheet's ID between the quotes. The ID is the long
+// part of the sheet's address between /d/ and /edit.
+var SHEET_ID = '';
 
 var CHANGELOG_SHEET = 'ChangeLog';
 var CHANGELOG_HEADERS = ['Timestamp', 'CaseID', 'Table', 'RowID', 'Field', 'OldValue', 'NewValue', 'Source'];
@@ -41,6 +48,7 @@ function setup() {
     folderMsg = 'Documents folder NOT found (' + err.message + '). PDF saving will be off until DOCS_FOLDER_ID is set.';
   }
   getChangeLogSheet_();
+  Logger.log('Sheet: ' + ss_().getName());
   Logger.log('Secret code: ' + secret);
   Logger.log('After deploying, add this to the end of the web app address: ?k=' + secret);
   Logger.log(folderMsg);
@@ -114,7 +122,7 @@ function apply_(caseId, changes, source) {
   var lock = LockService.getDocumentLock();
   lock.waitLock(20000);
   try {
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var ss = ss_();
     var tz = ss.getSpreadsheetTimeZone();
     var cases = table_('Cases');
     var caseRow = findRow_(cases, 'CaseID', caseId);
@@ -215,13 +223,21 @@ function apply_(caseId, changes, source) {
 }
 
 // ─── HELPERS ────────────────────────────────────────────────────────────────
+/** The Crimedesk sheet: the one this script sits in, or SHEET_ID. */
+function ss_() {
+  var active = SpreadsheetApp.getActiveSpreadsheet();
+  if (active) return active;
+  if (!SHEET_ID) throw new Error('SHEET_ID is empty. Paste the sheet ID at the top of the script.');
+  return SpreadsheetApp.openById(SHEET_ID);
+}
+
 function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
 
 /** Reads a tab: display values, a header → column index map and the sheet. */
 function table_(name) {
-  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name);
+  var sheet = ss_().getSheetByName(name);
   if (!sheet) throw new Error('Tab not found: ' + name);
   var values = sheet.getDataRange().getDisplayValues();
   var headers = values[0].map(function (h) { return String(h).trim(); });
@@ -298,7 +314,7 @@ function touchLastModified_(t, r, now) {
 }
 
 function getChangeLogSheet_() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = ss_();
   var sh = ss.getSheetByName(CHANGELOG_SHEET);
   if (!sh) {
     sh = ss.insertSheet(CHANGELOG_SHEET);
@@ -310,7 +326,7 @@ function getChangeLogSheet_() {
 
 /** AppSheet keeps uploads in a Documents_Files_ folder beside the sheet. */
 function findDocsFolder_() {
-  var file = DriveApp.getFileById(SpreadsheetApp.getActiveSpreadsheet().getId());
+  var file = DriveApp.getFileById(ss_().getId());
   var parents = file.getParents();
   while (parents.hasNext()) {
     var p = parents.next();

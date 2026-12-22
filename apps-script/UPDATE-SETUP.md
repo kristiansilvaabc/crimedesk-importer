@@ -18,9 +18,18 @@ They only add new files there and don't change any existing ones.
 
 ## 2. Add the script
 
-1. Open the copy, then go to **Extensions > Apps Script**.
-2. Delete what's in `Code.gs` and paste in all of `apps-script/CrimeDeskUpdate.gs`.
-3. Click **Save**.
+**A. If the sheet has no script yet:** open the sheet and go to **Extensions >
+Apps Script**. Delete the empty `myFunction`, paste in all of
+`apps-script/CrimeDeskUpdate.gs`, and click **Save**.
+
+**B. If Extensions > Apps Script already has code (your import script):**
+leave it alone, and make the update script its own project instead.
+1. Go to https://script.google.com and click **New project**.
+2. Click **Untitled project** at the top and rename it **CrimeDesk Update**.
+3. Delete the empty `myFunction` and paste in all of `apps-script/CrimeDeskUpdate.gs`.
+4. Near the top, find `var SHEET_ID = '';`. Paste the sheet's ID between the
+   quotes. The ID is the long part of the sheet's address between `/d/` and `/edit`.
+5. Click **Save**.
 
 ## 3. Run setup once
 
