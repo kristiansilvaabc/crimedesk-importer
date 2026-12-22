@@ -1019,6 +1019,42 @@
   }
   .word-count.over { color: var(--danger); }
 
+  /* ─── UPDATE CASE MODE (v2.0) ─────────────────────────────────────────── */
+  .upd-case-name { font-family: var(--display); font-size: 20px; font-weight: 600; margin-bottom: 8px; }
+  .upd-case-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px 16px; }
+  .upd-k { font-family: var(--mono); font-size: 10px; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.04em; }
+  .upd-v { font-size: 13px; color: var(--text); margin-top: 2px; word-break: break-word; }
+  .upd-load { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .upd-load .input-field { max-width: 220px; }
+  .upd-sources { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+  .upd-save-doc { display: flex; gap: 6px; align-items: center; margin-top: 8px; font-size: 11px; color: var(--text-2); }
+  .upd-note-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 8px; margin-top: 12px; }
+  @media (max-width: 640px) { .upd-note-grid { grid-template-columns: 1fr; } }
+  .upd-group { border: 1px solid var(--border2); border-radius: 8px; margin-bottom: 12px; overflow: hidden; }
+  .upd-group-h { display: flex; gap: 10px; align-items: baseline; padding: 10px 14px; background: var(--surface2); font-family: var(--display); font-size: 14px; font-weight: 600; }
+  .upd-group-h span { font-family: var(--mono); font-size: 10px; font-weight: 400; color: var(--text-2); }
+  .upd-row { display: grid; grid-template-columns: 24px 150px minmax(0, 1fr) minmax(0, 1fr); gap: 12px; padding: 12px 14px; border-top: 1px solid var(--border); align-items: start; }
+  .upd-row.off { opacity: 0.6; }
+  .upd-row input[type=checkbox] { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--accent); cursor: pointer; }
+  @media (max-width: 760px) { .upd-row { grid-template-columns: 24px minmax(0, 1fr); } .upd-row .upd-new, .upd-row .upd-quote { grid-column: 2; } }
+  .upd-field { font-size: 13px; font-weight: 600; }
+  .upd-badge { display: inline-block; margin-top: 4px; font-family: var(--mono); font-size: 9px; padding: 2px 6px; border-radius: 3px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .upd-badge.replace { background: var(--warning-dim); color: var(--warning); }
+  .upd-badge.add { background: var(--accent-dim); color: var(--accent); }
+  .upd-now { font-size: 12px; color: var(--text-2); margin-bottom: 6px; white-space: pre-wrap; word-break: break-word; }
+  .upd-now.strike span { text-decoration: line-through; }
+  .upd-new .input-field, .upd-new select { width: 100%; box-sizing: border-box; margin-bottom: 6px; }
+  .upd-mini { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 6px; }
+  .upd-mini label { font-family: var(--mono); font-size: 9px; color: var(--text-2); display: block; margin-bottom: 2px; }
+  .upd-note { font-size: 11px; color: var(--warning); margin-top: 2px; }
+  .upd-quote { font-size: 12px; line-height: 1.45; color: var(--text-2); background: var(--bg); border-radius: 6px; padding: 8px 10px; font-style: italic; word-break: break-word; }
+  .upd-quote div { font-style: normal; font-family: var(--mono); font-size: 9px; margin-top: 4px; color: var(--text-2); }
+  .upd-result { font-family: var(--mono); font-size: 11px; margin-top: 6px; }
+  .upd-result.ok { color: var(--success); }
+  .upd-result.bad { color: var(--danger); }
+  .upd-skipped { font-size: 12px; color: var(--text-2); line-height: 1.6; }
+  .upd-cost { font-family: var(--mono); font-size: 10px; color: var(--text-2); }
+
 </style>
 </head>
 <body>
@@ -1041,6 +1077,11 @@
         <input type="text" class="modal-input" id="sheetIdInput" placeholder="https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec">
         <div class="modal-hint">The web app URL from your deployed Google Apps Script. See setup instructions for how to get this.</div>
       </div>
+      <div class="modal-field">
+        <label class="modal-label">Update script address (for updating cases)</label>
+        <input type="text" class="modal-input" id="updateUrlInput" placeholder="https://script.google.com/macros/s/.../exec?k=...">
+        <div class="modal-hint">The CrimeDesk Update web app address, including the ?k= code from setup. See UPDATE-SETUP.md.</div>
+      </div>
     </div>
     <div class="modal-footer">
       <button class="btn btn-secondary" onclick="closeConfig()">Cancel</button>
@@ -1057,7 +1098,7 @@
       <span style="font-family:var(--sans);font-size:15px;font-weight:600;color:var(--text);letter-spacing:0.01em;">CrimeDesk Importer</span>
       <span style="font-family:var(--sans);font-size:11px;font-weight:300;font-style:italic;color:var(--text-3);letter-spacing:0.01em;">powered by Claude</span>
       <!-- VERSION: bump the number and date (D/M/YYYY) whenever a change is merged to main -->
-      <span id="appVersion" style="font-family:var(--mono);font-size:10px;color:var(--text-3);margin-top:3px;">v1.2 · Updated 9/12/2026</span>
+      <span id="appVersion" style="font-family:var(--mono);font-size:10px;color:var(--text-3);margin-top:3px;">v2.0 · Updated 22/12/2026</span>
     </div>
   </div>
   <div class="header-right">
@@ -1090,6 +1131,71 @@
 
 <div class="app">
 <div class="main">
+
+  <!-- UPDATE CASE MODE (v2.0): opened from AppSheet with ?mode=update&case=<CaseID> -->
+  <div id="updateView" class="hidden">
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Case</span>
+        <span style="font-family:var(--mono);font-size:10px;color:var(--text-3)" id="updCaseMeta"></span>
+      </div>
+      <div class="panel-body">
+        <div class="upd-load">
+          <input type="text" class="input-field" id="updCaseIdInput" placeholder="CaseID, e.g. f56f08f9" aria-label="CaseID">
+          <button class="btn btn-secondary" onclick="updLoadCase()">Load case</button>
+          <span class="action-hint" id="updCaseHint"></span>
+        </div>
+        <div id="updCaseBox" class="hidden" style="margin-top:14px"></div>
+      </div>
+    </div>
+
+    <div class="panel hidden" id="updSourcesPanel">
+      <div class="panel-header">
+        <span class="panel-title">New source material</span>
+        <span style="font-family:var(--mono);font-size:10px;color:var(--text-3)">Up to 3 sources: URL, pasted text or PDF</span>
+      </div>
+      <div class="panel-body">
+        <div class="upd-sources" id="updSources"></div>
+        <div class="upd-note-grid">
+          <div>
+            <label class="upd-k" for="updNoteTitle">Reporting note title (optional)</label>
+            <input type="text" class="input-field" id="updNoteTitle" placeholder="e.g. Sentence notes" oninput="updCheckSources()">
+          </div>
+          <div>
+            <label class="upd-k" for="updNoteLink">Link to your note in Google Drive or OneDrive (optional)</label>
+            <input type="url" class="input-field" id="updNoteLink" placeholder="https://..." oninput="updCheckSources()">
+          </div>
+        </div>
+      </div>
+      <div class="action-bar">
+        <button class="btn btn-primary" id="updSuggestBtn" onclick="updSuggest()" disabled>⚡ Suggest updates</button>
+        <span class="action-hint" id="updSourceHint">Add at least one source</span>
+        <span class="upd-cost" id="updCost"></span>
+      </div>
+    </div>
+
+    <div class="panel hidden" id="updReviewPanel">
+      <div class="panel-header">
+        <span class="panel-title">Suggested updates</span>
+        <span style="font-family:var(--mono);font-size:10px;color:var(--text-3)">Tick what to write. Nothing changes until you apply.</span>
+      </div>
+      <div class="panel-body">
+        <div class="loading-wrap" id="updLoading">
+          <div class="spinner"></div>
+          <div class="loading-text">Reading the sources...</div>
+          <div class="loading-sub">Claude is comparing them with the case</div>
+        </div>
+        <div id="updError" class="hidden" style="color:var(--danger);font-family:var(--mono);font-size:12px;padding:8px 0"></div>
+        <div id="updGroups"></div>
+        <div id="updSkipped" class="hidden"></div>
+      </div>
+      <div class="action-bar" id="updApplyBar">
+        <button class="btn btn-success" id="updApplyBtn" onclick="updApply()" disabled>✓ Apply selected</button>
+        <button class="btn btn-secondary" onclick="updBackToSources()">← Back</button>
+        <span class="action-hint" id="updApplyHint"></span>
+      </div>
+    </div>
+  </div>
 
   <!-- SUCCESS BANNER -->
   <div class="success-banner" id="successBanner">
@@ -1483,6 +1589,7 @@ function closeConfig() { document.getElementById('configModal').classList.remove
 function saveConfig() {
   localStorage.setItem('cd_api_key', document.getElementById('apiKeyInput').value.trim());
   localStorage.setItem('cd_sheet_id', document.getElementById('sheetIdInput').value.trim());
+  localStorage.setItem('cd_update_url', document.getElementById('updateUrlInput').value.trim());
   closeConfig();
   updateStatus();
 }
@@ -1492,6 +1599,7 @@ function loadConfig() {
   const sheet = localStorage.getItem('cd_sheet_id') || '';
   document.getElementById('apiKeyInput').value = key;
   document.getElementById('sheetIdInput').value = sheet;
+  document.getElementById('updateUrlInput').value = localStorage.getItem('cd_update_url') || '';
   updateStatus();
 }
 
@@ -2274,7 +2382,556 @@ function normaliseIncidentDate(val) {
 }
 
 // ─── INIT ────────────────────────────────────────────────────────────────────
+
+// ═══ UPDATE CASE MODE (v2.0) ═════════════════════════════════════════════════
+// Opened from AppSheet with ?mode=update&case=<CaseID>. Loads the case through
+// the update Apps Script (apps-script/CrimeDeskUpdate.gs), asks Claude for
+// suggested changes from new sources, and writes only the ticked ones.
+
+const UPD_MAX_SOURCES = 3;
+const UPD_STATUSES = ['Investigation', 'Active', 'Pending', 'Live', 'Appeal', 'Completed'];
+const UPD_OUTCOMES = ['Guilty (trial)', 'Guilty (early plea)', 'Guilty (appeal dismissed)', 'Guilty (magistrate)',
+  'Guilty (some charges only)', 'Not guilty (trial)', 'Not guilty (mental impairment)', 'Not guilty (doli incapax)',
+  'Split verdict — Not guilty on some charges, hung jury on rest', 'Split verdict — multiple accused',
+  'Charges dismissed by court', 'Charges dropped', 'Conviction overturned on appeal (retrial ordered)',
+  'Conviction overturned on appeal (acquitted)', 'Diversion', 'Permanent stay'];
+const UPD_COURTS = ['Supreme', 'County', 'Magistrates', 'Coroners', 'Court of Appeal', 'Federal'];
+
+// Case fields the update may change. mode "set" replaces; "add" keeps what is there and adds to the end.
+const UPD_FIELDS = {
+  Status:              { group: 'Overview', label: 'Status', mode: 'set', options: UPD_STATUSES },
+  Outcome:             { group: 'Overview', label: 'Outcome', mode: 'set', options: UPD_OUTCOMES },
+  IncidentDate:        { group: 'Incident', label: 'Incident date', mode: 'set' },
+  Location:            { group: 'Incident', label: 'Location', mode: 'set' },
+  Victims:             { group: 'Incident', label: 'Alleged victims', mode: 'add', sep: ', ' },
+  IncidentTags:        { group: 'Incident', label: 'Tags', mode: 'add', sep: ' , ' },
+  Court:               { group: 'Court', label: 'Current court', mode: 'set', options: UPD_COURTS },
+  CaseReference:       { group: 'Court', label: 'Case reference code', mode: 'set' },
+  Judge:               { group: 'Court', label: 'Judge', mode: 'set' },
+  Prosecutors:         { group: 'Court', label: 'Prosecutors', mode: 'add', sep: ', ' },
+  'Defence lawyers':   { group: 'Court', label: 'Defence lawyers', mode: 'add', sep: ', ' },
+  Charges:             { group: 'Court', label: 'Charges', mode: 'add', sep: ', ', canSet: true },
+  Sentence:            { group: 'Court', label: 'Sentence', mode: 'set' },
+  NonParole:           { group: 'Court', label: 'Non-parole period', mode: 'set' },
+  SentenceExpiry:      { group: 'Court', label: 'Sentence expiry', mode: 'set' },
+  EarliestReleaseDate: { group: 'Court', label: 'Earliest release date', mode: 'set' },
+  OtherLegalDetails:   { group: 'Court', label: 'Other legal details', mode: 'add', sep: '\n' }
+};
+const UPD_GROUPS = ['Overview', 'Incident', 'Court', 'Hearings', 'People in this case', 'Court documents', 'Other details'];
+
+let upd = {
+  caseId: '', data: null,
+  sources: [],          // { type: 'url'|'text'|'pdf', url, text, pdf, fileName, pages, saveDoc }
+  rows: [], skipped: [], applying: false
+};
+
+function updEsc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function updTodayDMY() {
+  const d = new Date();
+  return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
+}
+
+// The address KS pastes includes ?k=<secret>; keep it and add nothing else.
+async function updCallScript(payload) {
+  const url = localStorage.getItem('cd_update_url');
+  if (!url) { openConfig(); throw new Error('Add the Update script address in Configure first.'); }
+  // text/plain keeps this a "simple" request, so Apps Script accepts it from the browser.
+  const res = await fetch(url, { method: 'POST', body: JSON.stringify(payload) });
+  const text = await res.text();
+  let out;
+  try { out = JSON.parse(text); } catch (e) { throw new Error('Unexpected reply from the Update script: ' + text.substring(0, 200)); }
+  if (out.status !== 'success') throw new Error(out.message || 'Update script error');
+  return out;
+}
+
+function initUpdateMode() {
+  const params = new URLSearchParams(location.search);
+  if (params.get('mode') !== 'update') return;
+  document.querySelector('.steps').classList.add('hidden');
+  Array.from(document.querySelector('.main').children).forEach(el => {
+    if (el.id !== 'updateView') el.classList.add('hidden');
+  });
+  document.getElementById('updateView').classList.remove('hidden');
+  document.title = 'CrimeDesk — Update case';
+  const hasUrl = !!localStorage.getItem('cd_update_url');
+  document.getElementById('statusDot').className = 'status-dot ' + (hasUrl ? 'ok' : 'warn');
+  document.getElementById('statusMsg').textContent = hasUrl ? 'Update mode' : 'Update script address missing — add it in Configure';
+  upd.sources = [updNewSource()];
+  updRenderSources();
+  const id = (params.get('case') || '').trim();
+  if (id) {
+    document.getElementById('updCaseIdInput').value = id;
+    updLoadCase();
+  }
+}
+
+function updNewSource() { return { type: 'url', url: '', text: '', pdf: null, fileName: '', pages: 0, saveDoc: true }; }
+
+// ─── LOAD CASE ───────────────────────────────────────────────────────────────
+async function updLoadCase() {
+  const id = document.getElementById('updCaseIdInput').value.trim();
+  const hint = document.getElementById('updCaseHint');
+  if (!id) { hint.textContent = 'Enter a CaseID'; return; }
+  hint.textContent = 'Loading case...';
+  document.getElementById('updCaseBox').classList.add('hidden');
+  document.getElementById('updSourcesPanel').classList.add('hidden');
+  document.getElementById('updReviewPanel').classList.add('hidden');
+  try {
+    const out = await updCallScript({ action: 'getCase', caseId: id });
+    upd.caseId = id;
+    upd.data = out;
+    hint.textContent = '';
+    updRenderCase();
+    document.getElementById('updSourcesPanel').classList.remove('hidden');
+    updCheckSources();
+  } catch (err) {
+    hint.textContent = 'Error: ' + err.message;
+  }
+}
+
+function updRenderCase() {
+  const c = upd.data.caseData;
+  const kv = (k, v) => `<div><div class="upd-k">${updEsc(k)}</div><div class="upd-v">${updEsc(v || '—')}</div></div>`;
+  const last = upd.data.hearings.slice().sort((a, b) => updHearingTime(b) - updHearingTime(a))[0];
+  document.getElementById('updCaseMeta').textContent = `CaseID ${c.CaseID}`;
+  document.getElementById('updCaseBox').innerHTML =
+    `<div class="upd-case-name">${updEsc(c.CaseName)}</div>
+     <div class="upd-case-grid">
+       ${kv('Accused', c.Accused)}${kv('Status', c.Status)}${kv('Court', c.Court)}${kv('Case reference', c.CaseReference)}
+       ${kv('Charges', c.Charges)}${kv('Sentence', [c.Sentence, c.NonParole && ('NPP ' + c.NonParole)].filter(Boolean).join(', '))}
+       ${kv('Hearings', upd.data.hearings.length + (last ? ` (latest ${last.Hearing || 'hearing'} ${updShortDate(last.Date)})` : ''))}
+       ${kv('Documents · Notes', upd.data.documents.length + ' · ' + upd.data.notes.length)}
+     </div>`;
+  document.getElementById('updCaseBox').classList.remove('hidden');
+}
+
+// Hearing dates come back as the sheet shows them, e.g. "17/12/2025 00:00:00".
+function updParseDMY(s) {
+  const m = String(s || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/);
+  if (!m) return null;
+  return new Date(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0));
+}
+function updHearingTime(h) { const d = updParseDMY(h.Date); return d ? d.getTime() : 0; }
+function updShortDate(s) { const d = updParseDMY(s); return d ? `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}` : (s || ''); }
+
+// ─── SOURCES ─────────────────────────────────────────────────────────────────
+function updRenderSources() {
+  const box = document.getElementById('updSources');
+  box.innerHTML = upd.sources.map((s, i) => {
+    const n = i + 1;
+    const tab = t => `<button class="source-tab${s.type === t ? ' active' : ''}" onclick="updSetType(${i},'${t}')">${{ url: 'URL', text: 'Paste', pdf: 'PDF' }[t]}</button>`;
+    let body = '';
+    if (s.type === 'url') body = `<input type="url" class="input-field" placeholder="https://..." value="${updEsc(s.url)}" oninput="upd.sources[${i}].url=this.value;updCheckSources()" aria-label="Source ${n} URL">`;
+    if (s.type === 'text') body = `<textarea class="input-field" rows="6" placeholder="Paste article or document text here..." oninput="upd.sources[${i}].text=this.value;updCheckSources()" aria-label="Source ${n} text">${updEsc(s.text)}</textarea>`;
+    if (s.type === 'pdf') body = `
+      <div class="upload-zone${s.pdf ? ' has-file' : ''}" onclick="document.getElementById('updFile${i}').click()">
+        <div class="upload-icon">📄</div>
+        <div class="upload-text">${s.pdf ? `<strong>${updEsc(s.fileName)}</strong><br><span style="font-size:10px;color:var(--text-3)">${s.pages ? s.pages + ' pages · ' : ''}Click to replace</span>` : '<strong>Click to upload</strong><br>PDF files only'}</div>
+      </div>
+      <input type="file" id="updFile${i}" accept=".pdf" class="hidden" onchange="updFile(${i}, this.files[0])">
+      <label class="upd-save-doc"><input type="checkbox" ${s.saveDoc ? 'checked' : ''} onchange="upd.sources[${i}].saveDoc=this.checked"> Also add this PDF to Court documents</label>`;
+    return `<div class="source-card">
+      <div class="source-header">
+        <span class="source-label">Source ${n}${n > 1 ? ' <span style="color:var(--text-3);font-size:9px">(optional)</span>' : ''}</span>
+        <div class="source-tabs">${tab('url')}${tab('text')}${tab('pdf')}</div>
+      </div>
+      <div class="source-body">${body}
+        ${n > 1 ? `<button class="btn btn-secondary" style="margin-top:8px" onclick="updRemoveSource(${i})">Remove</button>` : ''}
+      </div>
+    </div>`;
+  }).join('') + (upd.sources.length < UPD_MAX_SOURCES
+    ? `<button class="btn btn-secondary" style="align-self:start" onclick="upd.sources.push(updNewSource());updRenderSources()">+ Add another source</button>` : '');
+  updCheckSources();
+}
+
+function updSetType(i, t) { upd.sources[i].type = t; updRenderSources(); }
+function updRemoveSource(i) { upd.sources.splice(i, 1); updRenderSources(); }
+
+function updFile(i, file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const b64 = e.target.result.split(',')[1];
+    const s = upd.sources[i];
+    s.pdf = b64; s.fileName = file.name;
+    try { s.pages = (atob(b64).match(/\/Type\s*\/Page[^s]/g) || []).length; } catch (err) { s.pages = 0; }
+    updRenderSources();
+  };
+  reader.readAsDataURL(file);
+}
+
+function updFilledSources() {
+  return upd.sources.map((s, i) => ({ ...s, num: i + 1 })).filter(s =>
+    (s.type === 'url' && s.url.trim()) || (s.type === 'text' && s.text.trim()) || (s.type === 'pdf' && s.pdf));
+}
+
+function updCheckSources() {
+  const filled = updFilledSources();
+  const btn = document.getElementById('updSuggestBtn');
+  if (!btn) return;
+  btn.disabled = !filled.length || !upd.data;
+  document.getElementById('updSourceHint').textContent = filled.length
+    ? `${filled.length} source${filled.length > 1 ? 's' : ''} ready`
+    : 'Add at least one source';
+  // Rough cost guide at Sonnet 5.5 prices (US$2 in / $10 out per million tokens).
+  let tokens = 4000 + (upd.data ? JSON.stringify(upd.data).length / 3.5 : 0);
+  filled.forEach(s => {
+    if (s.type === 'text') tokens += s.text.length / 4;
+    if (s.type === 'url') tokens += 8000;
+    if (s.type === 'pdf') tokens += (s.pages || Math.ceil(s.pdf.length * 0.75 / 40000)) * 2500;
+  });
+  const cost = tokens * 2 / 1e6 + 3000 * 10 / 1e6;
+  document.getElementById('updCost').textContent = filled.length ? `Estimated cost: about US$${cost < 0.01 ? '0.01' : cost.toFixed(2)}` : '';
+}
+
+// ─── ASK CLAUDE ──────────────────────────────────────────────────────────────
+function updSystemPrompt() {
+  return `You are updating an existing case in CrimeDesk, a crime journalism database, from new source material. You get the case as it is now (JSON) and one or more numbered sources. Suggest only changes that the sources clearly support and that the case does not already record. Never invent information. Use names exactly as the sources spell them.
+
+CRITICAL: reply with one JSON object only, starting with { and ending with }, no other text:
+{"suggestions": [...], "documents": [...], "alreadyRecorded": [...]}
+
+Every suggestion has "quote" (a short exact quote from the source that supports it, at most 30 words), "source" (the source number) and, only if the user should check something, "note" (at most 20 words). Kinds:
+
+1. {"kind":"set","field":F,"value":V} replaces a single-value field. F is one of: Status, Outcome, CaseReference, Court, Judge, Sentence, NonParole, SentenceExpiry, EarliestReleaseDate, IncidentDate, Location. F may also be Charges, but only when existing charges have changed (dropped, withdrawn, downgraded, replaced after a plea deal): then V is the full revised list of charges. Add "tick": false when the user must decide.
+2. {"kind":"add","field":F,"value":V} adds to a list or free-text field and keeps what is there. F is one of: Charges (new charges only), Prosecutors, Defence lawyers, Victims, IncidentTags (one tag per suggestion), OtherLegalDetails (one short line, e.g. "SENTENCE - <judgment URL>" or a key legal fact that has no other field). Never add something already present.
+3. {"kind":"hearing_add","Hearing":H,"Court":C,"Date":"D/M/YYYY","Time":"HH:MM" or null,"Summary":S} for a hearing in the sources that is not already in hearings (same date and same kind of hearing). H uses the case's existing wording where possible, e.g. Mention, Committal, Committal Mention, Bail application, Plea/Pre-sentence, Trial, Verdict, Sentence, Appeal. Give Time (24-hour) only if the source states it. Summary is a very short result if there is one ("Guilty", "Charges dropped", "Bail refused"), otherwise "". Leave Summary "" for Sentence hearings.
+4. {"kind":"hearing_link","hearingId":ID} when a URL source is a news article about a hearing that is ALREADY in hearings (same date). Only for URL sources, and not if that URL is already in the hearing's MoreInformation.
+5. {"kind":"person_set","personId":ID,"field":"CustodyStatus","value":V} for a person linked to this case, e.g. "Jail" after a jail sentence or "Bail" when bail is granted.
+
+"documents": one entry per PDF source: {"source":N,"DocumentName":D,"Date":"D/M/YYYY" or null}. D is a short name for what the document is, e.g. "Sentencing remarks", "Pre-sentence submissions (defence)", "Transcript (day 3)", "Bail application", "Charge sheet", "Judgment". Date is the date of the document if it shows one.
+"alreadyRecorded": up to 6 short phrases for facts in the sources that the case already has, e.g. "Verdict hearing 2/12/2026", "Charges: Murder".
+
+STATUS (suggest only if it should change; never suggest "Live", the user sets that by hand):
+- Investigation: crime committed, no charges laid yet.
+- Active: charged; committal or mentions; trial under way; found guilty or pleaded guilty but the pre-sentence hearing has not happened; a pending decision was handed down and the case goes on.
+- Pending: waiting on a key decision: sentence reserved after the plea or pre-sentence hearing, jury deliberating, judgment reserved, bail decision reserved, appeal ruling reserved.
+- Completed: sentenced; acquitted or found not guilty; charges dropped, withdrawn or dismissed; appeal dismissed; any decision that ends the case.
+- Appeal: an appeal has been lodged, or the defence says it will appeal.
+- If an appeal succeeded and a retrial was ordered, suggest Status with "tick": false and note "Your call: Active, Completed, or a new case for the retrial".
+
+FIELD RULES:
+- Dates: D/M/YYYY with no leading zeros and a four-digit year (e.g. "13/3/2026"). Read numeric dates as Australian day-first. Work out relative dates ("on Tuesday") from the article date if it is stated.
+- Sentence: the total head sentence, e.g. "22 years", "6 years, 2 months", or a non-custodial result in plain words ("$2000 fine, disqualified from driving for two years"). NonParole: e.g. "17 years".
+- SentenceExpiry and EarliestReleaseDate: only if the source states them (D/M/YYYY).
+- Judge: one person, full name as in the source including first name if given, no title (no Judge, Justice, Magistrate, His/Her Honour).
+- Charges: charges or offences only, never pleas, verdicts or notes.
+- Outcome: exactly one of: ${UPD_OUTCOMES.join('; ')}.
+- Court: exactly one of: ${UPD_COURTS.join(', ')}.
+- IncidentTags: exactly one of: ${ALL_TAGS.filter(t => t !== 'High-profile' && t !== 'Bizarre').join(', ')}. Only when the source clearly supports it.
+- Location: suburb or town where the offence happened, not where the accused lives or the court sits.
+
+Today's date is ${updTodayDMY()}.`;
+}
+
+function updCaseForPrompt() {
+  const c = { ...upd.data.caseData };
+  delete c.LastModified; delete c.CreatedAt;
+  return {
+    case: c,
+    hearings: upd.data.hearings.map(h => ({ HearingID: h.HearingID, Court: h.Court, Hearing: h.Hearing, Date: h.Date, Summary: h.Summary, MoreInformation: h.MoreInformation })),
+    documents: upd.data.documents.map(d => ({ DocumentName: d.DocumentName, Date: d.Date })),
+    notes: upd.data.notes.map(n => ({ NoteTitle: n.NoteTitle, Date: n.Date, DocLink: n.DocLink })),
+    people: upd.data.people
+  };
+}
+
+async function updSuggest() {
+  const apiKey = localStorage.getItem('cd_api_key');
+  if (!apiKey) { alert('Please configure your Anthropic API key first.'); openConfig(); return; }
+  const sources = updFilledSources();
+  if (!sources.length) return;
+
+  document.getElementById('updSourcesPanel').classList.add('hidden');
+  document.getElementById('updReviewPanel').classList.remove('hidden');
+  document.getElementById('updLoading').classList.add('visible');
+  document.getElementById('updError').classList.add('hidden');
+  document.getElementById('updGroups').innerHTML = '';
+  document.getElementById('updSkipped').classList.add('hidden');
+  document.getElementById('updApplyBtn').disabled = true;
+  document.getElementById('updApplyHint').textContent = '';
+
+  const content = [{ type: 'text', text: 'The case as it is now:\n' + JSON.stringify(updCaseForPrompt()) }];
+  sources.forEach(s => {
+    if (s.type === 'pdf') {
+      content.push({ type: 'text', text: `Source ${s.num} (PDF: ${s.fileName}):` });
+      content.push({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: s.pdf } });
+    } else if (s.type === 'url') {
+      content.push({ type: 'text', text: `Source ${s.num} (URL): ${s.url.trim()}\nUse the web_fetch tool to open this exact URL. Use only what that page says.` });
+    } else {
+      content.push({ type: 'text', text: `Source ${s.num} (pasted text):\n${s.text.trim()}` });
+    }
+  });
+  content.push({ type: 'text', text: 'Suggest the updates for this case as JSON.' });
+
+  const urlCount = sources.filter(s => s.type === 'url').length;
+  const messages = [{ role: 'user', content }];
+  const body = {
+    model: 'claude-sonnet-5-5',
+    max_tokens: 4000,
+    thinking: { type: 'between_tools' },
+    system: updSystemPrompt(),
+    messages
+  };
+  if (urlCount) body.tools = [{ type: 'web_fetch_20260318', name: 'web_fetch', max_uses: urlCount + 1 }];
+
+  try {
+    let data, allContent = [];
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const response = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+        body: JSON.stringify(body)
+      });
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({}));
+        throw new Error(err.error?.message || `API error ${response.status}`);
+      }
+      data = await response.json();
+      allContent = allContent.concat(data.content);
+      if (data.stop_reason !== 'pause_turn') break;
+      body.messages = [...messages, { role: 'assistant', content: data.content }];
+    }
+    if (urlCount) {
+      const ok = allContent.filter(b => b.type === 'web_fetch_tool_result' && b.content && b.content.type === 'web_fetch_result').length;
+      if (ok < urlCount) throw new Error("Couldn't open every article URL (it may be paywalled). Copy the article text and use the Paste option instead.");
+    }
+    checkStopReason(data);
+    const text = data.content.filter(b => b.type === 'text').map(b => b.text).join('');
+    const result = parseFirstJson(text);
+    updBuildRows(result, sources);
+    document.getElementById('updLoading').classList.remove('visible');
+    updRenderRows();
+  } catch (err) {
+    document.getElementById('updLoading').classList.remove('visible');
+    const e = document.getElementById('updError');
+    e.textContent = 'Error: ' + err.message;
+    e.classList.remove('hidden');
+  }
+}
+
+// ─── BUILD AND SHOW SUGGESTIONS ──────────────────────────────────────────────
+function updSplit(value, sep) {
+  if (!value) return [];
+  return String(value).split(sep.trim() ? new RegExp('\\s*' + sep.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*') : /\n/)
+    .map(x => x.trim()).filter(Boolean);
+}
+
+function updBuildRows(result, sources) {
+  const c = upd.data.caseData;
+  const rows = [];
+  let n = 0;
+  const srcLabel = num => {
+    const s = sources.find(x => x.num === num);
+    if (!s) return '';
+    return `Source ${num} · ${s.type === 'url' ? 'article' : s.type === 'pdf' ? s.fileName : 'pasted text'}`;
+  };
+  const urlOf = num => { const s = sources.find(x => x.num === num); return s && s.type === 'url' ? s.url.trim() : ''; };
+  const base = sg => ({ id: 'r' + (n++), on: sg.tick !== false, quote: sg.quote || '', src: srcLabel(sg.source), note: sg.note || '' });
+
+  (result.suggestions || []).forEach(sg => {
+    if (sg.kind === 'set' || sg.kind === 'add') {
+      const f = UPD_FIELDS[sg.field];
+      if (!f || sg.value == null || String(sg.value).trim() === '') return;
+      const old = c[sg.field] || '';
+      const value = String(sg.value).trim();
+      if (sg.kind === 'set') {
+        if (f.mode !== 'set' && !f.canSet) return;
+        if (value === old.trim()) return;
+        const isChargesRevise = sg.field === 'Charges';
+        rows.push({ ...base(sg), on: isChargesRevise ? false : sg.tick !== false, type: 'case_set', mode: 'set', field: sg.field,
+          group: f.group, label: isChargesRevise ? 'Charges (revised list)' : f.label, old, value, options: f.options,
+          note: isChargesRevise ? (sg.note || 'Replaces the whole list. Unticked so you decide.') : (sg.note || '') });
+      } else {
+        if (f.mode !== 'add') return;
+        if (sg.field === 'IncidentTags' && (!ALL_TAGS.includes(value) || value === 'High-profile' || value === 'Bizarre')) return;
+        const have = updSplit(old, f.sep).map(x => x.toLowerCase());
+        if (have.includes(value.toLowerCase())) return;
+        // Several adds to the same field become one row.
+        const existing = rows.find(r => r.type === 'case_set' && r.mode === 'add' && r.field === sg.field);
+        if (existing) { existing.value += (f.sep === '\n' ? '\n' : f.sep) + value; return; }
+        rows.push({ ...base(sg), type: 'case_set', mode: 'add', field: sg.field, group: f.group, label: f.label, old, value, sep: f.sep });
+      }
+    } else if (sg.kind === 'hearing_add') {
+      if (!/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(sg.Date || '')) return;
+      const dup = upd.data.hearings.some(h => updShortDate(h.Date) === sg.Date && (h.Hearing || '').toLowerCase() === (sg.Hearing || '').toLowerCase());
+      if (dup) return;
+      rows.push({ ...base(sg), type: 'hearing_add', group: 'Hearings', label: 'New hearing',
+        old: `${upd.data.hearings.length} hearing${upd.data.hearings.length === 1 ? '' : 's'} on the case`,
+        Hearing: sg.Hearing || '', Court: sg.Court || c.Court || '', Date: sg.Date,
+        Time: /^\d{1,2}:\d{2}$/.test(sg.Time || '') ? sg.Time : '08:00',
+        note: sg.note || (/^\d{1,2}:\d{2}$/.test(sg.Time || '') ? '' : 'No time in the source, so 8:00 AM.'),
+        Summary: sg.Summary || '', MoreInformation: urlOf(sg.source) });
+    } else if (sg.kind === 'hearing_link') {
+      const h = upd.data.hearings.find(x => x.HearingID === sg.hearingId);
+      const url = urlOf(sg.source);
+      if (!h || !url || (h.MoreInformation || '').includes(url)) return;
+      if (rows.some(r => r.type === 'hearing_link' && r.hearingId === h.HearingID)) return;
+      rows.push({ ...base(sg), type: 'hearing_link', group: 'Hearings', label: `More info: ${h.Hearing || 'hearing'} ${updShortDate(h.Date)}`,
+        hearingId: h.HearingID, old: h.MoreInformation || '', value: url });
+    } else if (sg.kind === 'person_set') {
+      const p = upd.data.people.find(x => x.PersonID === sg.personId);
+      if (!p || sg.field !== 'CustodyStatus' || !sg.value || sg.value === p.CustodyStatus) return;
+      rows.push({ ...base(sg), type: 'person_set', group: 'People in this case', label: `${p.FullName} · Custody status`,
+        personId: p.PersonID, field: 'CustodyStatus', old: p.CustodyStatus || '', value: String(sg.value) });
+    }
+  });
+
+  sources.filter(s => s.type === 'pdf' && s.saveDoc).forEach(s => {
+    const d = (result.documents || []).find(x => x.source === s.num) || {};
+    rows.push({ id: 'r' + (n++), on: true, type: 'document_add', group: 'Court documents', label: 'New document',
+      old: `${upd.data.documents.length} document${upd.data.documents.length === 1 ? '' : 's'} on the case`,
+      DocumentName: d.DocumentName || s.fileName.replace(/\.pdf$/i, ''),
+      Date: /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(d.Date || '') ? d.Date : updTodayDMY(),
+      fileName: s.fileName, base64: s.pdf, quote: '', src: `Source ${s.num} · ${s.fileName}`,
+      note: upd.data.docsFolder ? '' : 'The Update script has no documents folder yet, so this will fail. See setup step 3.' });
+  });
+
+  const nt = document.getElementById('updNoteTitle').value.trim();
+  const nl = document.getElementById('updNoteLink').value.trim();
+  if (nt || nl) {
+    rows.push({ id: 'r' + (n++), on: true, type: 'note_add', group: 'Other details', label: 'New reporting note',
+      old: `${upd.data.notes.length} note${upd.data.notes.length === 1 ? '' : 's'} on the case`,
+      NoteTitle: nt || 'Note', DocLink: nl, Date: updTodayDMY(), quote: '', src: 'Added by you', note: '' });
+  }
+
+  upd.rows = rows;
+  upd.skipped = (result.alreadyRecorded || []).slice(0, 6);
+  upd.sourceSummary = sources.map(s => s.type === 'url' ? s.url.trim() : s.type === 'pdf' ? 'PDF ' + s.fileName : 'pasted text').join(' + ');
+}
+
+function updRowEditor(r) {
+  const inp = (key, val, label, type) => `<div><label for="${r.id}-${key}">${updEsc(label)}</label><input id="${r.id}-${key}" class="input-field" type="${type || 'text'}" value="${updEsc(val)}" oninput="updEdit('${r.id}','${key}',this.value)"></div>`;
+  if (r.type === 'hearing_add') {
+    return `<div class="upd-mini">${inp('Hearing', r.Hearing, 'Hearing')}${inp('Court', r.Court, 'Court')}${inp('Date', r.Date, 'Date (D/M/YYYY)')}${inp('Time', r.Time, 'Time (24h)')}</div>
+      <div class="upd-mini" style="margin-top:6px">${inp('Summary', r.Summary, 'Summary')}${inp('MoreInformation', r.MoreInformation, 'More info (link)')}</div>`;
+  }
+  if (r.type === 'document_add') {
+    return `<div class="upd-mini">${inp('DocumentName', r.DocumentName, 'Document name')}${inp('Date', r.Date, 'Date (D/M/YYYY)')}</div>
+      <div class="upd-now" style="margin-top:6px">File: ${updEsc(r.fileName)}</div>`;
+  }
+  if (r.type === 'note_add') {
+    return `<div class="upd-mini">${inp('NoteTitle', r.NoteTitle, 'Note title')}${inp('Date', r.Date, 'Date (D/M/YYYY)')}</div>
+      <div class="upd-mini" style="margin-top:6px">${inp('DocLink', r.DocLink, 'Link', 'url')}</div>`;
+  }
+  if (r.options) {
+    const opts = r.options.includes(r.value) ? r.options : [r.value, ...r.options];
+    return `<select class="form-input" aria-label="${updEsc(r.label)}" onchange="updEdit('${r.id}','value',this.value)">${opts.map(o => `<option${o === r.value ? ' selected' : ''}>${updEsc(o)}</option>`).join('')}</select>`;
+  }
+  const multi = r.value.length > 60 || r.value.includes('\n');
+  return multi
+    ? `<textarea class="input-field" rows="3" aria-label="${updEsc(r.label)}" oninput="updEdit('${r.id}','value',this.value)">${updEsc(r.value)}</textarea>`
+    : `<input class="input-field" type="text" aria-label="${updEsc(r.label)}" value="${updEsc(r.value)}" oninput="updEdit('${r.id}','value',this.value)">`;
+}
+
+function updRenderRows() {
+  const box = document.getElementById('updGroups');
+  if (!upd.rows.length) {
+    box.innerHTML = '<div class="upd-skipped" style="padding:8px 0">No changes suggested. The case already has what these sources say.</div>';
+  } else {
+    box.innerHTML = UPD_GROUPS.map(g => {
+      const rows = upd.rows.filter(r => r.group === g);
+      if (!rows.length) return '';
+      return `<div class="upd-group"><div class="upd-group-h">${updEsc(g)} <span>${rows.length} suggestion${rows.length > 1 ? 's' : ''}</span></div>
+        ${rows.map(r => {
+          const isAdd = r.mode === 'add' || r.type === 'hearing_add' || r.type === 'document_add' || r.type === 'note_add' || r.type === 'hearing_link';
+          const badge = r.type === 'hearing_link' ? 'Add link' : r.mode === 'add' ? 'Add to end' : isAdd ? 'New row' : 'Replace';
+          const nowText = r.old ? r.old : '(blank)';
+          return `<div class="upd-row${r.on ? '' : ' off'}" id="row-${r.id}">
+            <input type="checkbox" ${r.on ? 'checked' : ''} aria-label="Apply ${updEsc(r.label)}" onchange="updToggle('${r.id}',this.checked)">
+            <div><div class="upd-field">${updEsc(r.label)}</div><span class="upd-badge ${isAdd ? 'add' : 'replace'}">${badge}</span></div>
+            <div class="upd-new">
+              <div class="upd-now${!isAdd && r.old ? ' strike' : ''}">Now: <span>${updEsc(nowText)}</span></div>
+              ${r.mode === 'add' ? '<div class="upd-k" style="margin-bottom:4px">Adds:</div>' : ''}
+              ${updRowEditor(r)}
+              ${r.note ? `<div class="upd-note">${updEsc(r.note)}</div>` : ''}
+              <div class="upd-result" id="res-${r.id}"></div>
+            </div>
+            <div class="upd-quote">${r.quote ? '“' + updEsc(r.quote) + '”' : ''}<div>${updEsc(r.src)}</div></div>
+          </div>`;
+        }).join('')}
+      </div>`;
+    }).join('');
+  }
+  const sk = document.getElementById('updSkipped');
+  if (upd.skipped.length) {
+    sk.innerHTML = `<div class="upd-k" style="margin:8px 0 4px">Already on the case (skipped)</div><div class="upd-skipped">${upd.skipped.map(updEsc).join('<br>')}</div>`;
+    sk.classList.remove('hidden');
+  }
+  updCount();
+}
+
+function updEdit(id, key, value) { const r = upd.rows.find(x => x.id === id); if (r) r[key] = value; }
+function updToggle(id, on) {
+  const r = upd.rows.find(x => x.id === id);
+  if (r) r.on = on;
+  document.getElementById('row-' + id).classList.toggle('off', !on);
+  updCount();
+}
+function updCount(keepHint) {
+  const on = upd.rows.filter(r => r.on).length;
+  document.getElementById('updApplyBtn').disabled = !on || upd.applying;
+  if (!keepHint) document.getElementById('updApplyHint').textContent = `${on} of ${upd.rows.filter(r => !r.done).length} selected`;
+}
+
+function updBackToSources() {
+  document.getElementById('updReviewPanel').classList.add('hidden');
+  document.getElementById('updSourcesPanel').classList.remove('hidden');
+}
+
+// ─── APPLY ───────────────────────────────────────────────────────────────────
+function updToChange(r) {
+  if (r.type === 'case_set') {
+    let value = r.value.trim();
+    if (r.mode === 'add') value = r.old.trim() ? r.old.replace(/\s+$/, '') + r.sep + value : value;
+    return { type: 'case_set', field: r.field, old: r.old, value };
+  }
+  if (r.type === 'person_set') return { type: 'person_set', personId: r.personId, field: r.field, old: r.old, value: r.value.trim() };
+  if (r.type === 'hearing_link') {
+    const value = r.old.trim() ? r.old.replace(/\s+$/, '') + '\n' + r.value.trim() : r.value.trim();
+    return { type: 'hearing_link', hearingId: r.hearingId, old: r.old, value };
+  }
+  if (r.type === 'hearing_add') return { type: 'hearing_add', Hearing: r.Hearing.trim(), Court: r.Court.trim(), Date: r.Date.trim(), Time: (r.Time || '08:00').trim(), Summary: r.Summary.trim(), MoreInformation: r.MoreInformation.trim() };
+  if (r.type === 'document_add') return { type: 'document_add', DocumentName: r.DocumentName.trim(), Date: r.Date.trim(), base64: r.base64 };
+  if (r.type === 'note_add') return { type: 'note_add', NoteTitle: r.NoteTitle.trim(), DocLink: r.DocLink.trim(), Date: r.Date.trim() };
+}
+
+async function updApply() {
+  const chosen = upd.rows.filter(r => r.on);
+  if (!chosen.length) return;
+  const badDate = chosen.find(r => ['hearing_add', 'document_add', 'note_add'].includes(r.type) && !/^\d{1,2}\/\d{1,2}\/\d{4}$/.test((r.Date || '').trim()));
+  if (badDate) { document.getElementById('updApplyHint').textContent = `Check the date on "${badDate.label}" (use D/M/YYYY).`; return; }
+  upd.applying = true;
+  document.getElementById('updApplyBtn').disabled = true;
+  document.getElementById('updApplyHint').textContent = 'Writing to CrimeDesk...';
+  try {
+    const out = await updCallScript({ action: 'apply', caseId: upd.caseId, changes: chosen.map(updToChange), source: 'Update screen: ' + (upd.sourceSummary || '') });
+    let ok = 0;
+    out.results.forEach(res => {
+      const r = chosen[res.index];
+      const el = document.getElementById('res-' + r.id);
+      if (res.ok) { ok++; el.className = 'upd-result ok'; el.textContent = '✓ Written'; r.on = false; r.done = true; }
+      else { el.className = 'upd-result bad'; el.textContent = '⚠ ' + res.message; }
+      const cb = document.querySelector(`#row-${r.id} input[type=checkbox]`);
+      if (res.ok && cb) { cb.checked = false; cb.disabled = true; }
+    });
+    document.getElementById('updApplyHint').textContent =
+      `${ok} of ${chosen.length} written. Tap Sync in AppSheet to see them.` + (ok < chosen.length ? ' Some were skipped, see the notes.' : '');
+    document.getElementById('statusDot').className = 'status-dot ok';
+    document.getElementById('statusMsg').textContent = `Updated ${upd.data.caseData.CaseName}: ${ok} change${ok === 1 ? '' : 's'} at ${new Date().toLocaleTimeString()}`;
+  } catch (err) {
+    document.getElementById('updApplyHint').textContent = 'Error: ' + err.message;
+  } finally {
+    upd.applying = false;
+    updCount(true);
+  }
+}
+
 loadConfig();
+initUpdateMode();
 </script>
 </body>
 </html>
