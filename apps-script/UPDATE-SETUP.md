@@ -86,5 +86,15 @@ In the AppSheet editor (for the real app, once you're happy):
 - AppSheet bots don't run for changes the script makes.
 - To get a new secret code, run **resetSecret** in the script. Then update the
   address in Configure on each device.
-- If you change the script later, use **Deploy > Manage deployments > Edit >
-  New version**, so the address stays the same.
+## Installing a newer version of the script
+
+1. Open the **CrimeDesk Update** project, select all the code and paste in the new
+   `CrimeDeskUpdate.gs`.
+2. If this is its own project and `var SHEET_ID = '';` is blank in the new code,
+   paste the sheet ID back between the quotes. (From v2.3, setup remembers it,
+   so after this one time you can skip this step.)
+3. Click **Save**, pick **setup** next to **Run** and click **Run**. Your secret
+   code stays the same.
+4. Click **Deploy > Manage deployments**, then the pencil icon. Set **Version**
+   to **New version** and click **Deploy**. The address stays the same, so
+   Configure doesn't change.
