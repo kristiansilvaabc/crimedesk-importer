@@ -36,6 +36,7 @@ var CASE_FIELDS = ['CaseReference', 'Accused', 'PartiesCivil', 'DeceasedInquest'
   'OtherDetails', 'OtherLegalDetails'];
 var HEARING_FIELDS = ['Date', 'Summary'];
 var PERSON_FIELDS = ['CustodyStatus'];
+var PERSON_ROLES = ['Accused', 'Plaintiff', 'Defendant'];
 
 // ─── SETUP ──────────────────────────────────────────────────────────────────
 /** Run once from the editor. Creates the secret code and finds the documents folder. */
@@ -107,8 +108,14 @@ function getCase_(caseId) {
 
   var people = [];
   var casePeople = rowsFor_(table_('CasePeople'), caseId);
+  var ppl = table_('People');
+  // Everyone in People, by name only, so the Update screen can spot an existing person.
+  var peopleIndex = [];
+  for (var r2 = 1; r2 < ppl.values.length; r2++) {
+    var pid = ppl.values[r2][ppl.col.PersonID];
+    if (pid) peopleIndex.push({ PersonID: pid, FullName: ppl.values[r2][ppl.col.FullName] || '', Alias: ppl.col.Alias === undefined ? '' : ppl.values[r2][ppl.col.Alias] });
+  }
   if (casePeople.length) {
-    var ppl = table_('People');
     casePeople.forEach(function (cp) {
       var pr = findRow_(ppl, 'PersonID', cp.PersonID);
       if (pr < 0) return;
@@ -120,7 +127,7 @@ function getCase_(caseId) {
   return {
     status: 'success',
     docsFolder: !!PropertiesService.getScriptProperties().getProperty('DOCS_FOLDER_ID'),
-    caseData: caseObj, hearings: hearings, documents: documents, notes: notes, people: people
+    caseData: caseObj, hearings: hearings, documents: documents, notes: notes, people: people, peopleIndex: peopleIndex
   };
 }
 
@@ -168,6 +175,27 @@ function apply_(caseId, changes, source) {
             if (hs.values[hr][hs.col.CaseID] !== caseId) throw new Error('Hearing belongs to another case');
             res = setCell_(hs, hr, 'MoreInformation', c.old, c.value);
             log.push([now, caseId, 'Hearings', c.hearingId, 'MoreInformation', res.old, c.value, source]);
+            touchedCase = true;
+            break;
+          case 'person_link':
+          case 'person_add':
+            if (PERSON_ROLES.indexOf(c.Role) < 0) throw new Error('Role not allowed: ' + c.Role);
+            var personId = c.personId;
+            if (c.type === 'person_add') {
+              if (!String(c.FullName || '').trim()) throw new Error('No name given');
+              personId = appendRow_('People', 'PersonID', {
+                FullName: String(c.FullName).trim(), CustodyStatus: c.CustodyStatus || '',
+                LastModified: now, CreatedAt: now
+              });
+              log.push([now, caseId, 'People', personId, '(new row)', '', String(c.FullName).trim() + (c.CustodyStatus ? ' | ' + c.CustodyStatus : ''), source]);
+            } else {
+              if (findRow_(table_('People'), 'PersonID', personId) < 0) throw new Error('Person not found');
+            }
+            var already = rowsFor_(table_('CasePeople'), caseId).some(function (cp) { return cp.PersonID === personId; });
+            if (already) throw new Error('Skipped: already linked to this case');
+            var cpid = appendRow_('CasePeople', 'CasePeopleID', { CaseID: caseId, PersonID: personId, Role: c.Role });
+            log.push([now, caseId, 'CasePeople', cpid, '(new row)', '', personId + ' | ' + c.Role, source]);
+            res = { id: personId };
             touchedCase = true;
             break;
           case 'hearing_set':
