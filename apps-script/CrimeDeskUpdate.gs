@@ -16,8 +16,10 @@
  */
 
 // Only needed when this is its own project (not opened from the sheet's
-// Extensions menu): paste the sheet's ID between the quotes. The ID is the long
-// part of the sheet's address between /d/ and /edit.
+// Extensions menu): paste the sheet's ID between the quotes, then run setup()
+// once. setup() remembers it, so later versions of this file work even with
+// this line left blank. The ID is the long part of the sheet's address between
+// /d/ and /edit.
 var SHEET_ID = '';
 
 var CHANGELOG_SHEET = 'ChangeLog';
@@ -25,15 +27,21 @@ var CHANGELOG_HEADERS = ['Timestamp', 'CaseID', 'Table', 'RowID', 'Field', 'OldV
 var DOCS_FOLDER_NAME = 'Documents_Files_';
 
 // Columns the Update screen may change on a case or a person.
-var CASE_FIELDS = ['CaseReference', 'Court', 'Status', 'Outcome', 'Sentence', 'NonParole',
-  'SentenceExpiry', 'EarliestReleaseDate', 'Judge', 'IncidentDate', 'Location', 'Charges',
-  'Prosecutors', 'Defence lawyers', 'Victims', 'IncidentTags', 'OtherLegalDetails'];
+// Never changed: CaseID, CaseType, CaseName, Informant, Suppression,
+// SuppressionDetails, EditorialWarning, WarningDetails, FollowUp, FollowUpDetails.
+var CASE_FIELDS = ['CaseReference', 'Accused', 'PartiesCivil', 'DeceasedInquest', 'Court', 'Status',
+  'Outcome', 'OutcomeCivil', 'FindingsInquest', 'Sentence', 'NonParole', 'SentenceExpiry',
+  'EarliestReleaseDate', 'Judge', 'IncidentDate', 'Location', 'IncidentDetails', 'Summary', 'Charges',
+  'Prosecutors', 'Defence lawyers', 'Lawyers (other)', 'LegalTeamsCivil', 'Victims', 'IncidentTags',
+  'OtherDetails', 'OtherLegalDetails'];
+var HEARING_FIELDS = ['Date', 'Summary'];
 var PERSON_FIELDS = ['CustodyStatus'];
 
 // ─── SETUP ──────────────────────────────────────────────────────────────────
 /** Run once from the editor. Creates the secret code and finds the documents folder. */
 function setup() {
   var props = PropertiesService.getScriptProperties();
+  if (SHEET_ID) props.setProperty('SHEET_ID', SHEET_ID);
   var secret = props.getProperty('SECRET');
   if (!secret) {
     secret = Utilities.getUuid().replace(/-/g, '');
@@ -162,6 +170,24 @@ function apply_(caseId, changes, source) {
             log.push([now, caseId, 'Hearings', c.hearingId, 'MoreInformation', res.old, c.value, source]);
             touchedCase = true;
             break;
+          case 'hearing_set':
+            if (HEARING_FIELDS.indexOf(c.field) < 0) throw new Error('Field not allowed: ' + c.field);
+            var hs2 = table_('Hearings');
+            var hr2 = findRow_(hs2, 'HearingID', c.hearingId);
+            if (hr2 < 0) throw new Error('Hearing not found');
+            if (hs2.values[hr2][hs2.col.CaseID] !== caseId) throw new Error('Hearing belongs to another case');
+            if (c.field === 'Date') {
+              var dc = hs2.col.Date, now2 = hs2.values[hr2][dc];
+              if (norm_(now2) !== norm_(c.old)) throw new Error('Skipped: Date changed since you loaded the case (now "' + now2 + '")');
+              hs2.sheet.getRange(hr2 + 1, dc + 1).setValue(Utilities.parseDate(c.value, tz, 'd/M/yyyy HH:mm'));
+              res = { old: now2 };
+            } else {
+              res = setCell_(hs2, hr2, c.field, c.old, c.value);
+            }
+            log.push([now, caseId, 'Hearings', c.hearingId, c.field, res.old, c.value, source]);
+            res = {};
+            touchedCase = true;
+            break;
           case 'hearing_add':
             var when = Utilities.parseDate(c.Date + ' ' + (c.Time || '08:00'), tz, 'd/M/yyyy HH:mm');
             var hid = appendRow_('Hearings', 'HearingID', {
@@ -227,8 +253,9 @@ function apply_(caseId, changes, source) {
 function ss_() {
   var active = SpreadsheetApp.getActiveSpreadsheet();
   if (active) return active;
-  if (!SHEET_ID) throw new Error('SHEET_ID is empty. Paste the sheet ID at the top of the script.');
-  return SpreadsheetApp.openById(SHEET_ID);
+  var id = SHEET_ID || PropertiesService.getScriptProperties().getProperty('SHEET_ID');
+  if (!id) throw new Error('SHEET_ID is empty. Paste the sheet ID at the top of the script and run setup.');
+  return SpreadsheetApp.openById(id);
 }
 
 function json_(obj) {

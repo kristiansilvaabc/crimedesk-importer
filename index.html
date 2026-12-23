@@ -1041,6 +1041,9 @@
   .upd-badge { display: inline-block; margin-top: 4px; font-family: var(--mono); font-size: 9px; padding: 2px 6px; border-radius: 3px; text-transform: uppercase; letter-spacing: 0.04em; }
   .upd-badge.replace { background: var(--warning-dim); color: var(--warning); }
   .upd-badge.add { background: var(--accent-dim); color: var(--accent); }
+  .upd-mode { margin-top: 4px; font-family: var(--mono); font-size: 10px; padding: 4px 6px; border-radius: 4px; border: 1px solid var(--border2); background: var(--surface2); cursor: pointer; min-height: 32px; }
+  .upd-mode.replace { color: var(--warning); }
+  .upd-mode.add { color: var(--accent); }
   .upd-now { font-size: 12px; color: var(--text-2); margin-bottom: 6px; white-space: pre-wrap; word-break: break-word; }
   .upd-now.strike span { text-decoration: line-through; }
   .upd-new .input-field, .upd-new select { width: 100%; box-sizing: border-box; margin-bottom: 6px; }
@@ -1098,7 +1101,7 @@
       <span style="font-family:var(--sans);font-size:15px;font-weight:600;color:var(--text);letter-spacing:0.01em;">CrimeDesk Importer</span>
       <span style="font-family:var(--sans);font-size:11px;font-weight:300;font-style:italic;color:var(--text-3);letter-spacing:0.01em;">powered by Claude</span>
       <!-- VERSION: bump the number and date (D/M/YYYY) whenever a change is merged to main -->
-      <span id="appVersion" style="font-family:var(--mono);font-size:10px;color:var(--text-3);margin-top:3px;">v2.2 · Updated 23/12/2026</span>
+      <span id="appVersion" style="font-family:var(--mono);font-size:10px;color:var(--text-3);margin-top:3px;">v2.3 · Updated 23/12/2026</span>
     </div>
   </div>
   <div class="header-right">
@@ -2398,25 +2401,39 @@ const UPD_OUTCOMES = ['Guilty (trial)', 'Guilty (early plea)', 'Guilty (appeal d
 const UPD_COURTS = ['Supreme', 'County', 'Magistrates', 'Coroners', 'Court of Appeal', 'Federal'];
 
 // Case fields the update may change. mode "set" replaces; "add" keeps what is there and adds to the end.
+// sep joins old and new text when a row is set to "Add to end". Rows with a
+// dropdown (options) or a date (noAdd) can only replace. Never offered: CaseName,
+// CaseType, Informant, Suppression, EditorialWarning and FollowUp fields.
 const UPD_FIELDS = {
   Status:              { group: 'Overview', label: 'Status', mode: 'set', options: UPD_STATUSES },
   Outcome:             { group: 'Overview', label: 'Outcome', mode: 'set', options: UPD_OUTCOMES },
-  IncidentDate:        { group: 'Incident', label: 'Incident date', mode: 'set' },
-  Location:            { group: 'Incident', label: 'Location', mode: 'set' },
+  Accused:             { group: 'Overview', label: 'Accused', mode: 'add', sep: ', ' },
+  PartiesCivil:        { group: 'Overview', label: 'Parties (civil)', mode: 'add', sep: ', ' },
+  DeceasedInquest:     { group: 'Overview', label: 'Deceased (inquest)', mode: 'add', sep: ', ' },
+  Summary:             { group: 'Overview', label: 'Summary of allegations', mode: 'set', sep: ' ', maxWords: 15, defaultOff: true },
+  IncidentDate:        { group: 'Incident', label: 'Incident date', mode: 'set', noAdd: true },
+  Location:            { group: 'Incident', label: 'Location', mode: 'set', sep: ', ' },
   Victims:             { group: 'Incident', label: 'Alleged victims', mode: 'add', sep: ', ' },
-  IncidentTags:        { group: 'Incident', label: 'Tags', mode: 'add', sep: ' , ' },
+  IncidentDetails:     { group: 'Incident', label: 'Incident details', mode: 'set', sep: '\n\n', maxWords: 60, defaultOff: true },
+  IncidentTags:        { group: 'Incident', label: 'Tags', mode: 'add', sep: ' , ', noSet: true },
   Court:               { group: 'Court', label: 'Current court', mode: 'set', options: UPD_COURTS },
-  CaseReference:       { group: 'Court', label: 'Case reference code', mode: 'set' },
-  Judge:               { group: 'Court', label: 'Judge', mode: 'set' },
+  CaseReference:       { group: 'Court', label: 'Case reference code', mode: 'set', sep: ', ' },
+  Judge:               { group: 'Court', label: 'Judge', mode: 'set', sep: ', ' },
   Prosecutors:         { group: 'Court', label: 'Prosecutors', mode: 'add', sep: ', ' },
   'Defence lawyers':   { group: 'Court', label: 'Defence lawyers', mode: 'add', sep: ', ' },
+  'Lawyers (other)':   { group: 'Court', label: 'Lawyers (other)', mode: 'add', sep: ', ' },
+  LegalTeamsCivil:     { group: 'Court', label: 'Legal teams (civil)', mode: 'add', sep: ', ' },
   Charges:             { group: 'Court', label: 'Charges', mode: 'add', sep: ', ', canSet: true },
-  Sentence:            { group: 'Court', label: 'Sentence', mode: 'set' },
-  NonParole:           { group: 'Court', label: 'Non-parole period', mode: 'set' },
-  SentenceExpiry:      { group: 'Court', label: 'Sentence expiry', mode: 'set' },
-  EarliestReleaseDate: { group: 'Court', label: 'Earliest release date', mode: 'set' },
-  OtherLegalDetails:   { group: 'Court', label: 'Other legal details', mode: 'add', sep: '\n' }
+  Sentence:            { group: 'Court', label: 'Sentence', mode: 'set', sep: ', ' },
+  NonParole:           { group: 'Court', label: 'Non-parole period', mode: 'set', sep: ', ' },
+  SentenceExpiry:      { group: 'Court', label: 'Sentence expiry', mode: 'set', noAdd: true },
+  EarliestReleaseDate: { group: 'Court', label: 'Earliest release date', mode: 'set', noAdd: true },
+  OutcomeCivil:        { group: 'Court', label: 'Outcome (civil)', mode: 'set', sep: '\n' },
+  FindingsInquest:     { group: 'Court', label: 'Findings (inquest)', mode: 'set', sep: '\n' },
+  OtherLegalDetails:   { group: 'Court', label: 'Other legal details', mode: 'add', sep: '\n' },
+  OtherDetails:        { group: 'Other details', label: 'Other details', mode: 'add', sep: '\n' }
 };
+function updSwitchable(f) { return !f.options && !f.noAdd && !f.noSet; }
 const UPD_GROUPS = ['Overview', 'Incident', 'Court', 'Hearings', 'People in this case', 'Court documents', 'Other details'];
 
 let upd = {
@@ -2596,11 +2613,13 @@ CRITICAL: reply with one JSON object only, starting with { and ending with }, no
 
 Every suggestion has "quote" (a short exact quote from the source that supports it, at most 30 words), "source" (the source number) and, only if the user should check something, "note" (at most 20 words). Kinds:
 
-1. {"kind":"set","field":F,"value":V} replaces a single-value field. F is one of: Status, Outcome, CaseReference, Court, Judge, Sentence, NonParole, SentenceExpiry, EarliestReleaseDate, IncidentDate, Location. F may also be Charges, but only when existing charges have changed (dropped, withdrawn, downgraded, replaced after a plea deal): then V is the full revised list of charges. Add "tick": false when the user must decide.
-2. {"kind":"add","field":F,"value":V} adds to a list or free-text field and keeps what is there. F is one of: Charges (new charges only), Prosecutors, Defence lawyers, Victims, IncidentTags (one tag per suggestion), OtherLegalDetails (one short line, e.g. "SENTENCE - <judgment URL>" or a key legal fact that has no other field). Never add something already present.
-3. {"kind":"hearing_add","Hearing":H,"Court":C,"Date":"D/M/YYYY","Time":"HH:MM" or null,"Summary":S} for a hearing in the sources that is not already in hearings (same date and same kind of hearing). H uses the case's existing wording where possible, e.g. Mention, Committal, Committal Mention, Bail application, Plea/Pre-sentence, Trial, Verdict, Sentence, Appeal. Give Time (24-hour) only if the source states it. Summary is a very short result if there is one ("Guilty", "Charges dropped", "Bail refused"), otherwise "". Leave Summary "" for Sentence hearings.
+1. {"kind":"set","field":F,"value":V} replaces a single-value field. F is one of: Status, Outcome, CaseReference, Court, Judge, Sentence, NonParole, SentenceExpiry, EarliestReleaseDate, IncidentDate, Location, OutcomeCivil (civil cases: the result in plain words), FindingsInquest (inquests: the coroner's findings in brief), IncidentDetails, Summary. Suggest IncidentDetails or Summary only when the sources add significant new facts about the incident itself (not court events): then V is a full revised version that keeps the existing facts, IncidentDetails at most 60 words and Summary at most 15 words describing the crime, not the legal outcome. F may also be Charges, but only when existing charges have changed (dropped, withdrawn, downgraded, replaced after a plea deal): then V is the full revised list of charges. Add "tick": false when the user must decide.
+2. {"kind":"add","field":F,"value":V} adds to a list or free-text field and keeps what is there. F is one of: Accused (another accused person, full name), Charges (new charges only), Prosecutors, Defence lawyers, Lawyers (other) (lawyers for anyone else, with the side in brackets, e.g. "Justin Quill (Media)"), Victims, IncidentTags (one tag per suggestion), PartiesCivil (civil cases: a party), LegalTeamsCivil (civil cases: lawyers with the side in brackets), DeceasedInquest (inquests: the person who died), OtherLegalDetails (one short line, e.g. "SENTENCE - <judgment URL>" or a key legal fact that has no other field), OtherDetails (one short line of a notable non-legal fact that has no other field). Never add something already present.
+Never suggest changes to CaseName, CaseType, Informant, Suppression, SuppressionDetails, EditorialWarning, WarningDetails, FollowUp or FollowUpDetails.
+3. {"kind":"hearing_add","Hearing":H,"Court":C,"Date":"D/M/YYYY","Time":"HH:MM" or null,"Summary":S} for a hearing in the sources that is not already in hearings (same date and same kind of hearing). This includes the next hearing, but ONLY when the source gives its exact date, or a relative day such as "next Tuesday" that the article's own stated date makes certain. Skip vague timing ("next month", "later this year", "in the new year", "a date to be set"): never guess a day. H uses the case's existing wording where possible, e.g. Mention, Committal, Committal Mention, Bail application, Plea/Pre-sentence, Trial, Verdict, Sentence, Appeal. Give Time (24-hour) only if the source states it. Summary is a very short result if there is one ("Guilty", "Charges dropped", "Bail refused"), otherwise "". Leave Summary "" for Sentence hearings.
 4. {"kind":"hearing_link","hearingId":ID} when a URL source is a news article about a hearing that is ALREADY in hearings (same date). Only for URL sources, and not if that URL is already in the hearing's MoreInformation.
-5. {"kind":"person_set","personId":ID,"field":"CustodyStatus","value":V} for a person linked to this case, e.g. "Jail" after a jail sentence or "Bail" when bail is granted.
+5. {"kind":"hearing_update","hearingId":ID,"Date":"D/M/YYYY" or null,"Time":"HH:MM" or null,"Summary":S or null} for a hearing ALREADY in hearings: give Date (and Time only if stated) when the source says that hearing was moved to a new exact date; give Summary only when the hearing's Summary is blank and the source states its result ("Guilty", "Bail refused", "Adjourned"). Leave the other keys null.
+6. {"kind":"person_set","personId":ID,"field":"CustodyStatus","value":V} for a person linked to this case, e.g. "Jail" after a jail sentence or "Bail" when bail is granted.
 
 "documents": one entry per PDF source: {"source":N,"DocumentName":D,"Date":"D/M/YYYY" or null}. D is a short name for what the document is, e.g. "Sentencing remarks", "Pre-sentence submissions (defence)", "Transcript (day 3)", "Bail application", "Charge sheet", "Judgment". Date is the date of the document if it shows one.
 "alreadyRecorded": up to 6 short phrases for facts in the sources that the case already has, e.g. "Verdict hearing 2/12/2026", "Charges: Murder".
@@ -2742,9 +2761,11 @@ function updBuildRows(result, sources) {
         if (f.mode !== 'set' && !f.canSet) return;
         if (value === old.trim()) return;
         const isChargesRevise = sg.field === 'Charges';
-        rows.push({ ...base(sg), on: isChargesRevise ? false : sg.tick !== false, type: 'case_set', mode: 'set', field: sg.field,
+        rows.push({ ...base(sg), on: (isChargesRevise || f.defaultOff) ? false : sg.tick !== false, type: 'case_set', mode: 'set', field: sg.field,
           group: f.group, label: isChargesRevise ? 'Charges (revised list)' : f.label, old, value, options: f.options,
-          note: isChargesRevise ? (sg.note || 'Replaces the whole list. Unticked so you decide.') : (sg.note || '') });
+          sep: f.sep || ', ', switchable: updSwitchable(f), maxWords: f.maxWords,
+          note: isChargesRevise ? (sg.note || 'Replaces the whole list. Unticked so you decide.')
+            : (sg.note || (f.defaultOff ? 'Unticked so you decide. Switch to "Add to end" to keep the current text.' : '')) });
       } else {
         if (f.mode !== 'add') return;
         if (sg.field === 'IncidentTags' && (!ALL_TAGS.includes(value) || value === 'High-profile' || value === 'Bizarre')) return;
@@ -2753,13 +2774,14 @@ function updBuildRows(result, sources) {
         // Several adds to the same field become one row.
         const existing = rows.find(r => r.type === 'case_set' && r.mode === 'add' && r.field === sg.field);
         if (existing) { existing.value += (f.sep === '\n' ? '\n' : f.sep) + value; return; }
-        rows.push({ ...base(sg), type: 'case_set', mode: 'add', field: sg.field, group: f.group, label: f.label, old, value, sep: f.sep });
+        rows.push({ ...base(sg), type: 'case_set', mode: 'add', field: sg.field, group: f.group, label: f.label, old, value, sep: f.sep, switchable: updSwitchable(f) });
       }
     } else if (sg.kind === 'hearing_add') {
       if (!/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(sg.Date || '')) return;
       const dup = upd.data.hearings.some(h => updShortDate(h.Date) === sg.Date && (h.Hearing || '').toLowerCase() === (sg.Hearing || '').toLowerCase());
       if (dup) return;
-      rows.push({ ...base(sg), type: 'hearing_add', group: 'Hearings', label: 'New hearing',
+      const when = updParseDMY(sg.Date);
+      rows.push({ ...base(sg), type: 'hearing_add', group: 'Hearings', label: when && when > new Date() ? 'Next hearing' : 'New hearing',
         old: `${upd.data.hearings.length} hearing${upd.data.hearings.length === 1 ? '' : 's'} on the case`,
         Hearing: sg.Hearing || '', Court: sg.Court || c.Court || '', Date: sg.Date,
         Time: /^\d{1,2}:\d{2}$/.test(sg.Time || '') ? sg.Time : '08:00',
@@ -2772,6 +2794,21 @@ function updBuildRows(result, sources) {
       if (rows.some(r => r.type === 'hearing_link' && r.hearingId === h.HearingID)) return;
       rows.push({ ...base(sg), type: 'hearing_link', group: 'Hearings', label: `More info: ${h.Hearing || 'hearing'} ${updShortDate(h.Date)}`,
         hearingId: h.HearingID, old: h.MoreInformation || '', value: url });
+    } else if (sg.kind === 'hearing_update') {
+      const h = upd.data.hearings.find(x => x.HearingID === sg.hearingId);
+      if (!h) return;
+      const name = `${h.Hearing || 'Hearing'} ${updShortDate(h.Date)}`;
+      if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(sg.Date || '') && sg.Date !== updShortDate(h.Date)) {
+        const t = String(h.Date || '').match(/\s(\d{1,2}):(\d{2})/);
+        const oldTime = t ? `${t[1].padStart(2, '0')}:${t[2]}` : '08:00';
+        rows.push({ ...base(sg), type: 'hearing_set', field: 'Date', group: 'Hearings', label: `${name} · moved`, badge: 'Replace',
+          hearingId: h.HearingID, old: h.Date || '', Date: sg.Date,
+          Time: /^\d{1,2}:\d{2}$/.test(sg.Time || '') ? sg.Time : oldTime });
+      }
+      if (sg.Summary && !String(h.Summary || '').trim()) {
+        rows.push({ ...base(sg), type: 'hearing_set', field: 'Summary', group: 'Hearings', label: `${name} · result`, badge: 'Fill in',
+          hearingId: h.HearingID, old: '', value: String(sg.Summary).trim() });
+      }
     } else if (sg.kind === 'person_set') {
       const p = upd.data.people.find(x => x.PersonID === sg.personId);
       if (!p || sg.field !== 'CustodyStatus' || !sg.value || sg.value === p.CustodyStatus) return;
@@ -2809,6 +2846,9 @@ function updRowEditor(r) {
     return `<div class="upd-mini">${inp('Hearing', r.Hearing, 'Hearing')}${inp('Court', r.Court, 'Court')}${inp('Date', r.Date, 'Date (D/M/YYYY)')}${inp('Time', r.Time, 'Time (24h)')}</div>
       <div class="upd-mini" style="margin-top:6px">${inp('Summary', r.Summary, 'Summary')}${inp('MoreInformation', r.MoreInformation, 'More info (link)')}</div>`;
   }
+  if (r.type === 'hearing_set' && r.field === 'Date') {
+    return `<div class="upd-mini">${inp('Date', r.Date, 'New date (D/M/YYYY)')}${inp('Time', r.Time, 'Time (24h)')}</div>`;
+  }
   if (r.type === 'document_add') {
     return `<div class="upd-mini">${inp('DocumentName', r.DocumentName, 'Document name')}${inp('Date', r.Date, 'Date (D/M/YYYY)')}</div>
       <div class="upd-now" style="margin-top:6px">File: ${updEsc(r.fileName)}</div>`;
@@ -2838,15 +2878,21 @@ function updRenderRows() {
       return `<div class="upd-group"><div class="upd-group-h">${updEsc(g)} <span>${rows.length} suggestion${rows.length > 1 ? 's' : ''}</span></div>
         ${rows.map(r => {
           const isAdd = r.mode === 'add' || r.type === 'hearing_add' || r.type === 'document_add' || r.type === 'note_add' || r.type === 'hearing_link';
-          const badge = r.type === 'hearing_link' ? 'Add link' : r.mode === 'add' ? 'Add to end' : isAdd ? 'New row' : 'Replace';
+          const badge = r.badge || (r.type === 'hearing_link' ? 'Add link' : r.mode === 'add' ? 'Add to end' : isAdd ? 'New row' : 'Replace');
+          const badgeHtml = r.switchable
+            ? `<select class="upd-mode ${isAdd ? 'add' : 'replace'}" aria-label="Replace or add for ${updEsc(r.label)}" onchange="updMode('${r.id}',this.value)">
+                 <option value="set"${r.mode === 'set' ? ' selected' : ''}>Replace</option><option value="add"${r.mode === 'add' ? ' selected' : ''}>Add to end</option></select>`
+            : `<span class="upd-badge ${isAdd ? 'add' : 'replace'}">${badge}</span>`;
+          const words = r.maxWords ? (r.value || '').trim().split(/\s+/).filter(Boolean).length : 0;
           const nowText = r.old ? r.old : '(blank)';
           return `<div class="upd-row${r.on ? '' : ' off'}" id="row-${r.id}">
             <input type="checkbox" ${r.on ? 'checked' : ''} aria-label="Apply ${updEsc(r.label)}" onchange="updToggle('${r.id}',this.checked)">
-            <div><div class="upd-field">${updEsc(r.label)}</div><span class="upd-badge ${isAdd ? 'add' : 'replace'}">${badge}</span></div>
+            <div><div class="upd-field">${updEsc(r.label)}</div>${badgeHtml}</div>
             <div class="upd-new">
               <div class="upd-now${!isAdd && r.old ? ' strike' : ''}">Now: <span>${updEsc(nowText)}</span></div>
               ${r.mode === 'add' ? '<div class="upd-k" style="margin-bottom:4px">Adds:</div>' : ''}
               ${updRowEditor(r)}
+              ${r.maxWords ? `<div class="upd-k" style="margin-top:2px${words > r.maxWords ? ';color:var(--warning)' : ''}">${words} words (limit ${r.maxWords})</div>` : ''}
               ${r.note ? `<div class="upd-note">${updEsc(r.note)}</div>` : ''}
               <div class="upd-result" id="res-${r.id}"></div>
             </div>
@@ -2864,6 +2910,12 @@ function updRenderRows() {
   updCount();
 }
 
+function updMode(id, mode) {
+  const r = upd.rows.find(x => x.id === id);
+  if (!r) return;
+  r.mode = mode;
+  updRenderRows();
+}
 function updEdit(id, key, value) { const r = upd.rows.find(x => x.id === id); if (r) r[key] = value; }
 function updToggle(id, on) {
   const r = upd.rows.find(x => x.id === id);
@@ -2889,6 +2941,10 @@ function updToChange(r) {
     if (r.mode === 'add') value = r.old.trim() ? r.old.replace(/\s+$/, '') + r.sep + value : value;
     return { type: 'case_set', field: r.field, old: r.old, value };
   }
+  if (r.type === 'hearing_set') {
+    if (r.field === 'Date') return { type: 'hearing_set', hearingId: r.hearingId, field: 'Date', old: r.old, value: `${r.Date.trim()} ${(r.Time || '08:00').trim()}` };
+    return { type: 'hearing_set', hearingId: r.hearingId, field: r.field, old: r.old, value: r.value.trim() };
+  }
   if (r.type === 'person_set') return { type: 'person_set', personId: r.personId, field: r.field, old: r.old, value: r.value.trim() };
   if (r.type === 'hearing_link') {
     const value = r.old.trim() ? r.old.replace(/\s+$/, '') + '\n' + r.value.trim() : r.value.trim();
@@ -2902,7 +2958,7 @@ function updToChange(r) {
 async function updApply() {
   const chosen = upd.rows.filter(r => r.on);
   if (!chosen.length) return;
-  const badDate = chosen.find(r => ['hearing_add', 'document_add', 'note_add'].includes(r.type) && !/^\d{1,2}\/\d{1,2}\/\d{4}$/.test((r.Date || '').trim()));
+  const badDate = chosen.find(r => (['hearing_add', 'document_add', 'note_add'].includes(r.type) || (r.type === 'hearing_set' && r.field === 'Date')) && !/^\d{1,2}\/\d{1,2}\/\d{4}$/.test((r.Date || '').trim()));
   if (badDate) { document.getElementById('updApplyHint').textContent = `Check the date on "${badDate.label}" (use D/M/YYYY).`; return; }
   upd.applying = true;
   document.getElementById('updApplyBtn').disabled = true;
