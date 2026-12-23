@@ -1101,7 +1101,7 @@
       <span style="font-family:var(--sans);font-size:15px;font-weight:600;color:var(--text);letter-spacing:0.01em;">CrimeDesk Importer</span>
       <span style="font-family:var(--sans);font-size:11px;font-weight:300;font-style:italic;color:var(--text-3);letter-spacing:0.01em;">powered by Claude</span>
       <!-- VERSION: bump the number and date (D/M/YYYY) whenever a change is merged to main -->
-      <span id="appVersion" style="font-family:var(--mono);font-size:10px;color:var(--text-3);margin-top:3px;">v2.4 · Updated 23/12/2026</span>
+      <span id="appVersion" style="font-family:var(--mono);font-size:10px;color:var(--text-3);margin-top:3px;">v2.5 · Updated 24/12/2026</span>
     </div>
   </div>
   <div class="header-right">
@@ -2620,7 +2620,7 @@ Never suggest changes to CaseName, CaseType, Informant, Suppression, Suppression
 4. {"kind":"hearing_link","hearingId":ID} when a URL source is a news article about a hearing that is ALREADY in hearings (same date). Only for URL sources, and not if that URL is already in the hearing's MoreInformation.
 5. {"kind":"hearing_update","hearingId":ID,"Date":"D/M/YYYY" or null,"Time":"HH:MM" or null,"Summary":S or null} for a hearing ALREADY in hearings: give Date (and Time only if stated) when the source says that hearing was moved to a new exact date; give Summary only when the hearing's Summary is blank and the source states its result ("Guilty", "Bail refused", "Adjourned"). Leave the other keys null.
 6. {"kind":"person_set","personId":ID,"field":"CustodyStatus","value":V} for a person linked to this case, e.g. "Jail" after a jail sentence or "Bail" when bail is granted.
-7. {"kind":"person_new","FullName":N,"Role":R,"CustodyStatus":"Jail" or "Bail" or null} for a person named in the sources who is not yet in "people". Criminal cases: accused people only, Role "Accused". Civil cases: plaintiffs and defendants only, Role "Plaintiff" or "Defendant". Never for inquests, and never for victims, witnesses, lawyers, judges or police. Full name exactly as the source spells it. CustodyStatus only if the source says so.
+7. {"kind":"person_new","FullName":N,"Role":R,"CustodyStatus":"Jail" or "Bail" or null} for a person named in the sources who is not yet in "people". Criminal cases: accused people only, Role "Accused". Civil cases: plaintiffs and defendants only, Role "Plaintiff (civil)" or "Defendant (civil)". Never for inquests, and never for victims, witnesses, lawyers, judges or police. Full name exactly as the source spells it. CustodyStatus only if the source says so.
 
 "documents": one entry per PDF source: {"source":N,"DocumentName":D,"Date":"D/M/YYYY" or null}. D is a short name for what the document is, e.g. "Sentencing remarks", "Pre-sentence submissions (defence)", "Transcript (day 3)", "Bail application", "Charge sheet", "Judgment". Date is the date of the document if it shows one.
 "alreadyRecorded": up to 6 short phrases for facts in the sources that the case already has, e.g. "Verdict hearing 2/12/2026", "Charges: Murder".
@@ -2821,7 +2821,7 @@ function updBuildRows(result, sources) {
 
   // People: accused (criminal) or plaintiff/defendant (civil). Match by name first, so no duplicates.
   const ctype = String(c.CaseType || '').toLowerCase();
-  const allowedRoles = ctype.includes('civil') ? ['Plaintiff', 'Defendant'] : ctype.includes('inquest') ? [] : ['Accused'];
+  const allowedRoles = ctype.includes('civil') ? ['Plaintiff (civil)', 'Defendant (civil)'] : ctype.includes('inquest') ? [] : ['Accused'];
   const normName = x => String(x || '').toLowerCase().replace(/[^a-z' -]/g, '').replace(/\s+/g, ' ').trim();
   (result.suggestions || []).filter(sg => sg.kind === 'person_new').forEach(sg => {
     const name = String(sg.FullName || '').trim();

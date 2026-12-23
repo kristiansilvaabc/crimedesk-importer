@@ -36,7 +36,7 @@ var CASE_FIELDS = ['CaseReference', 'Accused', 'PartiesCivil', 'DeceasedInquest'
   'OtherDetails', 'OtherLegalDetails'];
 var HEARING_FIELDS = ['Date', 'Summary'];
 var PERSON_FIELDS = ['CustodyStatus'];
-var PERSON_ROLES = ['Accused', 'Plaintiff', 'Defendant'];
+var PERSON_ROLES = ['Accused', 'Plaintiff (civil)', 'Defendant (civil)'];
 
 // ─── SETUP ──────────────────────────────────────────────────────────────────
 /** Run once from the editor. Creates the secret code and finds the documents folder. */
