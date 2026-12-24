@@ -35,7 +35,8 @@ var CASE_FIELDS = ['CaseReference', 'Accused', 'PartiesCivil', 'DeceasedInquest'
   'Prosecutors', 'Defence lawyers', 'Lawyers (other)', 'LegalTeamsCivil', 'Victims', 'IncidentTags',
   'OtherDetails', 'OtherLegalDetails'];
 var HEARING_FIELDS = ['Date', 'Summary'];
-var PERSON_FIELDS = ['CustodyStatus'];
+var PERSON_FIELDS = ['CustodyStatus', 'CustodyDetails'];
+var CUSTODY_VALUES = ['', 'Remand', 'Jail', 'Bail', 'Parole', 'Released'];
 var PERSON_ROLES = ['Accused', 'Plaintiff (civil)', 'Defendant (civil)'];
 
 // ─── SETUP ──────────────────────────────────────────────────────────────────
@@ -120,7 +121,7 @@ function getCase_(caseId) {
       var pr = findRow_(ppl, 'PersonID', cp.PersonID);
       if (pr < 0) return;
       var p = rowObj_(ppl, pr);
-      people.push({ PersonID: p.PersonID, FullName: p.FullName, Role: cp.Role, CustodyStatus: p.CustodyStatus });
+      people.push({ PersonID: p.PersonID, FullName: p.FullName, Role: cp.Role, CustodyStatus: p.CustodyStatus, CustodyDetails: p.CustodyDetails || '' });
     });
   }
 
@@ -164,6 +165,7 @@ function apply_(caseId, changes, source) {
             var ppl = table_('People');
             var pr = findRow_(ppl, 'PersonID', c.personId);
             if (pr < 0) throw new Error('Person not found');
+            if (c.field === 'CustodyStatus' && CUSTODY_VALUES.indexOf(c.value) < 0) throw new Error('Custody status not allowed: ' + c.value);
             res = setCell_(ppl, pr, c.field, c.old, c.value);
             log.push([now, caseId, 'People', c.personId, c.field, res.old, c.value, source]);
             touchedPeople[c.personId] = true;
@@ -183,8 +185,9 @@ function apply_(caseId, changes, source) {
             var personId = c.personId;
             if (c.type === 'person_add') {
               if (!String(c.FullName || '').trim()) throw new Error('No name given');
+              if (CUSTODY_VALUES.indexOf(c.CustodyStatus || '') < 0) throw new Error('Custody status not allowed: ' + c.CustodyStatus);
               personId = appendRow_('People', 'PersonID', {
-                FullName: String(c.FullName).trim(), CustodyStatus: c.CustodyStatus || '',
+                FullName: String(c.FullName).trim(), CustodyStatus: c.CustodyStatus || '', CustodyDetails: c.CustodyDetails || '',
                 LastModified: now, CreatedAt: now
               });
               log.push([now, caseId, 'People', personId, '(new row)', '', String(c.FullName).trim() + (c.CustodyStatus ? ' | ' + c.CustodyStatus : ''), source]);
