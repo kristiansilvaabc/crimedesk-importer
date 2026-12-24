@@ -1101,7 +1101,7 @@
       <span style="font-family:var(--sans);font-size:15px;font-weight:600;color:var(--text);letter-spacing:0.01em;">CrimeDesk Importer</span>
       <span style="font-family:var(--sans);font-size:11px;font-weight:300;font-style:italic;color:var(--text-3);letter-spacing:0.01em;">powered by Claude</span>
       <!-- VERSION: bump the number and date (D/M/YYYY) whenever a change is merged to main -->
-      <span id="appVersion" style="font-family:var(--mono);font-size:10px;color:var(--text-3);margin-top:3px;">v2.5 · Updated 24/12/2026</span>
+      <span id="appVersion" style="font-family:var(--mono);font-size:10px;color:var(--text-3);margin-top:3px;">v2.6 · Updated 24/12/2026</span>
     </div>
   </div>
   <div class="header-right">
@@ -2433,6 +2433,7 @@ const UPD_FIELDS = {
   OtherLegalDetails:   { group: 'Court', label: 'Other legal details', mode: 'add', sep: '\n' },
   OtherDetails:        { group: 'Other details', label: 'Other details', mode: 'add', sep: '\n' }
 };
+const UPD_CUSTODY = ['Remand', 'Jail', 'Bail', 'Parole', 'Released', ''];
 function updSwitchable(f) { return !f.options && !f.noAdd && !f.noSet; }
 const UPD_GROUPS = ['Overview', 'Incident', 'Court', 'Hearings', 'People in this case', 'Court documents', 'Other details'];
 
@@ -2619,8 +2620,8 @@ Never suggest changes to CaseName, CaseType, Informant, Suppression, Suppression
 3. {"kind":"hearing_add","Hearing":H,"Court":C,"Date":"D/M/YYYY","Time":"HH:MM" or null,"Summary":S} for a hearing in the sources that is not already in hearings (same date and same kind of hearing). This includes the next hearing, but ONLY when the source gives its exact date, or a relative day such as "next Tuesday" that the article's own stated date makes certain. Skip vague timing ("next month", "later this year", "in the new year", "a date to be set"): never guess a day. H uses the case's existing wording where possible, e.g. Mention, Committal, Committal Mention, Bail application, Plea/Pre-sentence, Trial, Verdict, Sentence, Appeal. Give Time (24-hour) only if the source states it. Summary is a very short result if there is one ("Guilty", "Charges dropped", "Bail refused"), otherwise "". Leave Summary "" for Sentence hearings.
 4. {"kind":"hearing_link","hearingId":ID} when a URL source is a news article about a hearing that is ALREADY in hearings (same date). Only for URL sources, and not if that URL is already in the hearing's MoreInformation.
 5. {"kind":"hearing_update","hearingId":ID,"Date":"D/M/YYYY" or null,"Time":"HH:MM" or null,"Summary":S or null} for a hearing ALREADY in hearings: give Date (and Time only if stated) when the source says that hearing was moved to a new exact date; give Summary only when the hearing's Summary is blank and the source states its result ("Guilty", "Bail refused", "Adjourned"). Leave the other keys null.
-6. {"kind":"person_set","personId":ID,"field":"CustodyStatus","value":V} for a person linked to this case, e.g. "Jail" after a jail sentence or "Bail" when bail is granted.
-7. {"kind":"person_new","FullName":N,"Role":R,"CustodyStatus":"Jail" or "Bail" or null} for a person named in the sources who is not yet in "people". Criminal cases: accused people only, Role "Accused". Civil cases: plaintiffs and defendants only, Role "Plaintiff (civil)" or "Defendant (civil)". Never for inquests, and never for victims, witnesses, lawyers, judges or police. Full name exactly as the source spells it. CustodyStatus only if the source says so.
+6. {"kind":"person_set","personId":ID,"field":"CustodyStatus","value":V,"details":D,"tick":true or false} for a person linked to this case whose custody changes. V follows CUSTODY below. D is a short line for the CustodyDetails column saying what happened and when, e.g. "Bail refused 23/12/2026", "Released, time served, 23/12/2026" (at most 12 words). Set "tick": false when the source only implies the change rather than stating it.
+7. {"kind":"person_new","FullName":N,"Role":R,"CustodyStatus":V or null,"details":D or null} for a person named in the sources who is not yet in "people". Criminal cases: accused people only, Role "Accused". Civil cases: plaintiffs and defendants only, Role "Plaintiff (civil)" or "Defendant (civil)". Never for inquests, and never for victims, witnesses, lawyers, judges or police. Full name exactly as the source spells it. CustodyStatus (one of the CUSTODY values) only if the source says so.
 
 "documents": one entry per PDF source: {"source":N,"DocumentName":D,"Date":"D/M/YYYY" or null}. D is a short name for what the document is, e.g. "Sentencing remarks", "Pre-sentence submissions (defence)", "Transcript (day 3)", "Bail application", "Charge sheet", "Judgment". Date is the date of the document if it shows one.
 "alreadyRecorded": up to 6 short phrases for facts in the sources that the case already has, e.g. "Verdict hearing 2/12/2026", "Charges: Murder".
@@ -2632,6 +2633,15 @@ STATUS (suggest only if it should change; never suggest "Live", the user sets th
 - Completed: sentenced; acquitted or found not guilty; charges dropped, withdrawn or dismissed; appeal dismissed; any decision that ends the case.
 - Appeal: an appeal has been lodged, or the defence says it will appeal.
 - If an appeal succeeded and a retrial was ordered, suggest Status with "tick": false and note "Your call: Active, Completed, or a new case for the retrial".
+
+CUSTODY (the person's CustodyStatus; exactly one of "Remand", "Jail", "Bail", "Parole", "Released", or "" for blank):
+- Remand: held in custody and not yet sentenced. Bail refused, bail revoked, or held in custody after being found guilty and before sentence.
+- Bail: bail granted, including bail pending appeal.
+- Jail: a jail sentence imposed (also jail followed by a community corrections order).
+- Parole: released from jail to serve parole before the sentence ends.
+- Released: freed into the community after serving the sentence, including released at sentencing because of time already served.
+- "" (blank): a non-custodial sentence (community corrections order, fine, bond, adjourned undertaking), acquitted, or charges dropped or withdrawn. But if the source says they are still held on other matters, do not suggest a change.
+- No custody news in the sources: no suggestion.
 
 FIELD RULES:
 - Dates: D/M/YYYY with no leading zeros and a four-digit year (e.g. "13/3/2026"). Read numeric dates as Australian day-first. Work out relative dates ("on Tuesday") from the article date if it is stated.
@@ -2813,9 +2823,16 @@ function updBuildRows(result, sources) {
       }
     } else if (sg.kind === 'person_set') {
       const p = upd.data.people.find(x => x.PersonID === sg.personId);
-      if (!p || sg.field !== 'CustodyStatus' || !sg.value || sg.value === p.CustodyStatus) return;
+      const v = sg.value == null ? '' : String(sg.value).trim();
+      if (!p || sg.field !== 'CustodyStatus' || !UPD_CUSTODY.includes(v) || v === (p.CustodyStatus || '')) return;
       rows.push({ ...base(sg), type: 'person_set', group: 'People in this case', label: `${p.FullName} · Custody status`,
-        personId: p.PersonID, field: 'CustodyStatus', old: p.CustodyStatus || '', value: String(sg.value) });
+        personId: p.PersonID, field: 'CustodyStatus', old: p.CustodyStatus || '', value: v, options: UPD_CUSTODY,
+        note: sg.note || (v === '' ? 'Clears the custody status (no custody, e.g. non-custodial sentence or acquitted).' : '') });
+      const det = String(sg.details || '').trim();
+      if (det && det !== (p.CustodyDetails || '').trim()) {
+        rows.push({ ...base(sg), type: 'person_set', group: 'People in this case', label: `${p.FullName} · Custody details`,
+          personId: p.PersonID, field: 'CustodyDetails', old: p.CustodyDetails || '', value: det });
+      }
     }
   });
 
@@ -2830,14 +2847,14 @@ function updBuildRows(result, sources) {
     if (upd.data.people.some(p => normName(p.FullName) === key)) return;
     if (rows.some(r => (r.type === 'person_add' || r.type === 'person_link') && normName(r.FullName) === key)) return;
     const match = (upd.data.peopleIndex || []).find(p => normName(p.FullName) === key || (p.Alias && normName(p.Alias) === key));
-    const custody = ['Jail', 'Bail'].includes(sg.CustodyStatus) ? sg.CustodyStatus : '';
+    const custody = UPD_CUSTODY.includes(sg.CustodyStatus) ? sg.CustodyStatus : '';
     if (match) {
       rows.push({ ...base(sg), on: false, type: 'person_link', group: 'People in this case', label: `Link ${match.FullName} as ${sg.Role}`,
         personId: match.PersonID, FullName: match.FullName, Role: sg.Role, old: 'Not linked to this case',
         note: 'Same name is already in People. Check it is the same person before ticking.' });
     } else {
       rows.push({ ...base(sg), on: false, type: 'person_add', group: 'People in this case', label: 'New person',
-        FullName: name, Role: sg.Role, CustodyStatus: custody, roles: allowedRoles, old: 'Not in People',
+        FullName: name, Role: sg.Role, CustodyStatus: custody, CustodyDetails: custody ? String(sg.details || '').trim() : '', roles: allowedRoles, old: 'Not in People',
         note: sg.note || 'Unticked so you decide. Adds them to People and links them to this case.' });
     }
   });
@@ -2883,7 +2900,8 @@ function updRowEditor(r) {
   }
   if (r.type === 'person_add') {
     const sel = (key, val, label, opts) => `<div><label for="${r.id}-${key}">${updEsc(label)}</label><select id="${r.id}-${key}" class="form-input" onchange="updEdit('${r.id}','${key}',this.value)">${opts.map(o => `<option value="${updEsc(o)}"${o === val ? ' selected' : ''}>${updEsc(o || '(blank)')}</option>`).join('')}</select></div>`;
-    return `<div class="upd-mini">${inp('FullName', r.FullName, 'Full name')}${sel('Role', r.Role, 'Role', r.roles)}${sel('CustodyStatus', r.CustodyStatus, 'Custody status', ['', 'Jail', 'Bail'])}</div>`;
+    return `<div class="upd-mini">${inp('FullName', r.FullName, 'Full name')}${sel('Role', r.Role, 'Role', r.roles)}${sel('CustodyStatus', r.CustodyStatus, 'Custody status', UPD_CUSTODY)}</div>
+      <div class="upd-mini" style="margin-top:6px">${inp('CustodyDetails', r.CustodyDetails, 'Custody details (optional)')}</div>`;
   }
   if (r.type === 'note_add') {
     return `<div class="upd-mini">${inp('NoteTitle', r.NoteTitle, 'Note title')}${inp('Date', r.Date, 'Date (D/M/YYYY)')}</div>
@@ -2891,7 +2909,7 @@ function updRowEditor(r) {
   }
   if (r.options) {
     const opts = r.options.includes(r.value) ? r.options : [r.value, ...r.options];
-    return `<select class="form-input" aria-label="${updEsc(r.label)}" onchange="updEdit('${r.id}','value',this.value)">${opts.map(o => `<option${o === r.value ? ' selected' : ''}>${updEsc(o)}</option>`).join('')}</select>`;
+    return `<select class="form-input" aria-label="${updEsc(r.label)}" onchange="updEdit('${r.id}','value',this.value)">${opts.map(o => `<option value="${updEsc(o)}"${o === r.value ? ' selected' : ''}>${updEsc(o || '(blank)')}</option>`).join('')}</select>`;
   }
   const multi = r.value.length > 60 || r.value.includes('\n');
   return multi
@@ -2979,7 +2997,7 @@ function updToChange(r) {
   }
   if (r.type === 'person_set') return { type: 'person_set', personId: r.personId, field: r.field, old: r.old, value: r.value.trim() };
   if (r.type === 'person_link') return { type: 'person_link', personId: r.personId, Role: r.Role };
-  if (r.type === 'person_add') return { type: 'person_add', FullName: r.FullName.trim(), Role: r.Role, CustodyStatus: r.CustodyStatus || '' };
+  if (r.type === 'person_add') return { type: 'person_add', FullName: r.FullName.trim(), Role: r.Role, CustodyStatus: r.CustodyStatus || '', CustodyDetails: (r.CustodyDetails || '').trim() };
   if (r.type === 'hearing_link') {
     const value = r.old.trim() ? r.old.replace(/\s+$/, '') + '\n' + r.value.trim() : r.value.trim();
     return { type: 'hearing_link', hearingId: r.hearingId, old: r.old, value };
