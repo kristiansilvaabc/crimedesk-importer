@@ -326,7 +326,7 @@
   <div class="header-text">
     <div class="header-title" id="headerTitle">CrimeDesk Importer</div>
     <!-- VERSION: bump the number and date (D/M/YYYY) whenever a change is merged to main -->
-    <div class="header-version" id="appVersion">v2.7 · Updated 24/12/2026</div>
+    <div class="header-version" id="appVersion">v2.8 · Updated 25/12/2026</div>
   </div>
   <button class="header-btn" onclick="openConfig()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg><span class="header-btn-text">Configure</span></button>
 </header>
@@ -795,7 +795,7 @@ let state = {
 };
 
 const ALL_TAGS = [
-  'AFL','Animals','Bikies','Bizarre','Business','Celebrities','Class action',
+  'AFL','Animals','Big Build','Bikies','Bizarre','Business','Celebrities','Class action',
   'Corruption','Crash','Death','Defamation','Domestic violence','Drugs',
   'Environment','Financial crimes','Hate crime','Hidden from court lists','High-profile','Historic',
   'Gun crime','Indigenous','Knife crime','Legal','Media and Entertainment',
@@ -997,7 +997,7 @@ Extract these fields exactly:
 - Summary: string — MAX 15 words, plain English description of the crime itself (what happened), not the legal outcome or sentence. Think of it as a concise version of IncidentDetails.
 - SuppressionMentioned: boolean — true if any suppression order mentioned anywhere in source
 - SuppressionNote: string or null — brief note on what suppression relates to if mentioned
-- SuggestedTags: array of strings — select only from this exact list: ["AFL","Animals","Bikies","Business","Celebrities","Class action","Corruption","Crash","Death","Defamation","Domestic violence","Drugs","Environment","Financial crimes","Hate crime","Hidden from court lists","Historic","Gun crime","Indigenous","Knife crime","Legal","Media and Entertainment","Medical","Nazis","Organised crime","Poisoning","Police misconduct","Politics","Prison","Sexual offences","Sport (not AFL)","Suppression","Tobacco Wars","Terrorism","Workplace incident","Youth crime"]. Never suggest "High-profile" or "Bizarre" — these are editorial judgements made by the user manually.
+- SuggestedTags: array of strings — select only from this exact list: ["AFL","Animals","Big Build","Bikies","Business","Celebrities","Class action","Corruption","Crash","Death","Defamation","Domestic violence","Drugs","Environment","Financial crimes","Hate crime","Hidden from court lists","Historic","Gun crime","Indigenous","Knife crime","Legal","Media and Entertainment","Medical","Nazis","Organised crime","Poisoning","Police misconduct","Politics","Prison","Sexual offences","Sport (not AFL)","Suppression","Tobacco Wars","Terrorism","Workplace incident","Youth crime"]. Never suggest "High-profile" or "Bizarre" — these are editorial judgements made by the user manually.
   Tagging rules: only apply a tag when the source clearly and directly supports it for THIS case. If in doubt, leave it out; fewer accurate tags are better than many loose ones. Base tags on what the accused did and what happened to the victims, not on place names, people mentioned in passing, or background. Definitions:
   - "Death": someone died as a result of the offence or incident in this case. Never for assaults or injuries where the victim survived.
   - "Domestic violence": offending against a current or former partner or a family member.
@@ -1005,6 +1005,7 @@ Extract these fields exactly:
   - "Drugs": drug offences are among the charges, or drugs are central to the offending.
   - "AFL": involves AFL players, clubs or officials, or happened at an AFL match. "Sport (not AFL)": the same for any other sport.
   - "Youth crime": the accused was under 18 at the time of the offending.
+  - "Big Build": the source ties the case to Victoria's major government construction projects (the "Big Build", e.g. Metro Tunnel, West Gate Tunnel, North East Link, level crossing removals), to the CFMEU corruption scandal around them, or to the royal commission into it. Includes corruption, bikie infiltration, standover tactics, kickbacks, threats and other fallout, such as threats or abusive messages sent to CFMEU administrators or to journalists covering it. A Taskforce Hawk charge, or a construction or union link, is not enough by itself.
   - "Historic": the offending happened 10 or more years before the court case.
   - "Suppression": a suppression order is mentioned.
   - "Hidden from court lists": only if the source says the case was not on public court lists.
@@ -1873,7 +1874,7 @@ FIELD RULES:
 - Charges: charges or offences only, never pleas, verdicts or notes.
 - Outcome: exactly one of: ${UPD_OUTCOMES.join('; ')}.
 - Court: exactly one of: ${UPD_COURTS.join(', ')}.
-- IncidentTags: exactly one of: ${ALL_TAGS.filter(t => t !== 'High-profile' && t !== 'Bizarre').join(', ')}. Only when the source clearly supports it.
+- IncidentTags: exactly one of: ${ALL_TAGS.filter(t => t !== 'High-profile' && t !== 'Bizarre').join(', ')}. Only when the source clearly supports it. "Big Build" means the source ties the case to Victoria's major government construction projects (the "Big Build", e.g. Metro Tunnel, West Gate Tunnel, North East Link, level crossing removals), to the CFMEU corruption scandal around them, or to the royal commission into it. Includes corruption, bikie infiltration, standover tactics, kickbacks, threats and other fallout, such as threats or abusive messages sent to CFMEU administrators or to journalists covering it. A Taskforce Hawk charge, or a construction or union link, is not enough by itself.
 - Location: suburb or town where the offence happened, not where the accused lives or the court sits.
 
 Today's date is ${updTodayDMY()}.`;
